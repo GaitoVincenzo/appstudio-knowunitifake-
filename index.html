@@ -1,0 +1,2888 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Runner Quiz — Corsa su 3 Corsie, Riassunto Fattuale e Domande</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', 'sans-serif'],
+            },
+          },
+        },
+      };
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 55%, #e2e8f0 100%);
+      color: #0f172a;
+      min-height: 100vh;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .light-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.08);
+    }
+
+    .canvas-shell {
+      min-height: 310px;
+      height: clamp(310px, 44vh, 500px);
+      background: #e0f2fe;
+      border: 2px solid #94a3b8;
+      box-shadow: 0 14px 32px -12px rgba(15, 23, 42, 0.16);
+    }
+
+    .canvas-shell:fullscreen,
+    .canvas-shell:-webkit-full-screen,
+    .canvas-shell.is-pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      max-height: 100vh;
+      min-height: 100vh;
+      border: none;
+      border-radius: 0;
+      z-index: 45;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 306px;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body.mobile-playing {
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
+    .btn-action {
+      transition: transform 0.13s ease, background-color 0.13s ease, box-shadow 0.13s ease;
+    }
+    .btn-action:hover {
+      transform: translateY(-1px);
+    }
+    .btn-action:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-slate-900">
+
+  <!-- Fallback di emergenza per eventuali errori runtime -->
+  <div id="errorFallback" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-2xl max-w-md w-full p-6 border-2 border-red-500 shadow-2xl">
+      <div data-i18n="errBadge" class="text-2xl mb-2">⚠️ Avviso Tecnico</div>
+      <h2 data-i18n="errTitle" class="text-lg font-extrabold mb-1">Si è verificato un imprevisto nella visualizzazione</h2>
+      <p id="errorFallbackMessage" data-i18n="errDefaultMsg" class="text-sm text-slate-600 mb-4">Riavvia la sessione per ripristinare il gioco.</p>
+      <button id="btnReloadClean" type="button" data-i18n="btnReloadClean" class="btn-action w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm cursor-pointer">🔄 Ripristina Runner Quiz</button>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex flex-col gap-3 sm:gap-4">
+
+    <!-- Intestazione Principale -->
+    <header class="light-card rounded-2xl px-3.5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+            🏃 Runner Quiz
+          </h1>
+          <span id="headerLivesBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">5 Vite • Ogni 4 ostacoli • 5s quiz</span>
+        </div>
+        <p id="headerSubtitle" class="text-xs sm:text-sm text-slate-600 mt-0.5">Corri sulle 3 corsie, leggi la panoramica del tema e rispondi entrando nella corsia <strong class="text-slate-900">A</strong>, <strong class="text-slate-900">B</strong> o <strong class="text-slate-900">C</strong>.</p>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
+        <select id="languageSelect" aria-label="Lingua" class="px-2.5 py-2.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs sm:text-sm font-bold cursor-pointer focus:outline-none focus:border-amber-500">
+          <option value="it">🇮🇹 Italiano</option>
+          <option value="en">🇬🇧 English</option>
+          <option value="es">🇪🇸 Español</option>
+          <option value="fr">🇫🇷 Français</option>
+          <option value="de">🇩🇪 Deutsch</option>
+        </select>
+
+        <button id="btnOpenConfig" type="button" class="btn-action px-3 py-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 cursor-pointer">
+          <span>⚙️</span>
+          <span data-i18n="btnConfig">Tema, Link &amp; Foto</span>
+        </button>
+
+        <button id="btnOpenSummaryModal" type="button" class="btn-action px-3 py-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 cursor-pointer">
+          <span>📋</span>
+          <span data-i18n="btnSummary">Riassunto</span>
+        </button>
+
+        <button id="btnDownloadApp" type="button" class="btn-action px-3 py-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 cursor-pointer">
+          <span>⬇️</span>
+          <span data-i18n="btnDownload">Scarica Gioco</span>
+        </button>
+
+        <button id="btnTogglePause" type="button" class="btn-action px-3 py-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+          <span id="pauseIcon">⏸️</span>
+          <span id="pauseText" data-i18n="btnPause">Pausa</span>
+        </button>
+
+        <button id="btnToggleSound" type="button" class="btn-action px-3 py-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs sm:text-sm font-bold cursor-pointer" title="Audio">
+          <span id="soundIcon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Banner di stato non bloccante -->
+    <div id="statusToast" class="light-card border-l-4 border-l-red-600 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-2 hidden">
+      <span id="statusToastText" class="font-medium">Ostacolo colpito! -1 vita</span>
+      <button id="btnCloseToast" type="button" class="text-slate-500 hover:text-slate-900 font-bold px-2 cursor-pointer">✕</button>
+    </div>
+
+    <!-- Layout Principale: Pista + Comandi a Sinistra, Riassunto Fattuale a Destra -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Colonna Gioco (7 colonne su desktop) -->
+      <section class="lg:col-span-7 flex flex-col gap-3">
+
+        <!-- Barra HUD: 5 Vite, Punteggio, Ostacoli, Prossimo Quiz, Tema -->
+        <div class="light-card rounded-2xl px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div class="flex items-center gap-2">
+            <span data-i18n="hudLives" class="text-[11px] uppercase tracking-wider font-extrabold text-slate-500">Vite</span>
+            <div id="livesContainer" class="flex items-center gap-1 text-lg sm:text-xl" aria-label="Vite rimaste"></div>
+          </div>
+
+          <div class="flex items-center gap-3.5 sm:gap-5">
+            <div class="text-center">
+              <div data-i18n="hudPoints" class="text-[10px] uppercase font-bold text-slate-500">Punti</div>
+              <div id="hudScore" class="text-sm sm:text-base font-black text-slate-900">0</div>
+            </div>
+            <div class="text-center">
+              <div data-i18n="hudObstacles" class="text-[10px] uppercase font-bold text-slate-500">Ostacoli</div>
+              <div id="hudObstacles" class="text-sm sm:text-base font-black text-blue-700">0</div>
+            </div>
+            <div class="text-center">
+              <div data-i18n="hudNextQuiz" class="text-[10px] uppercase font-bold text-slate-500">Prossimo Quiz</div>
+              <div id="hudNextQuiz" class="text-sm sm:text-base font-black text-amber-700">4</div>
+            </div>
+            <div class="text-center">
+              <div data-i18n="hudStreak" class="text-[10px] uppercase font-bold text-slate-500">Serie</div>
+              <div id="hudCombo" class="text-sm sm:text-base font-black text-emerald-700">0</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <span data-i18n="hudTopicLabel" class="text-[10px] uppercase font-bold text-slate-400 hidden sm:inline">Tema:</span>
+            <span id="hudTopicBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 border border-slate-300 max-w-[180px] truncate">Sistema Solare: pianeti interni ed esterni</span>
+          </div>
+        </div>
+
+        <!-- Contenitore Canvas + Domanda Centrale + Overlay -->
+        <div id="canvasShell" class="canvas-shell relative rounded-2xl overflow-hidden">
+          <canvas id="gameCanvas" tabindex="0" width="890" height="387"></canvas>
+
+          <!-- Pulsante Schermo Intero -->
+          <button id="btnFullscreen" type="button" data-i18n-title="btnFullscreenTitle" title="Attiva o disattiva schermo intero" class="btn-action absolute top-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-900 border border-slate-300 shadow-md text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+            <span id="fullscreenIcon">⛶</span>
+            <span id="fullscreenLabel" data-i18n="btnFullscreen">Schermo Intero</span>
+          </button>
+
+          <!-- Domanda Quiz al Centro con Opzioni A, B, C -->
+          <div id="centerQuizOverlay" class="pointer-events-none absolute top-3 inset-x-3 z-10 flex justify-center hidden">
+            <div class="max-w-xl w-full bg-white/95 backdrop-blur-xs text-slate-900 rounded-2xl px-4 py-3 border-2 border-amber-500 shadow-xl">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span data-i18n="quizBadge" class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">Domanda Quiz • Scegli Corsia</span>
+                <span id="centerQuizDistance" class="text-[11px] font-extrabold text-slate-600">Portali A/B/C • 5.0s</span>
+              </div>
+              <p id="centerQuizQuestion" class="text-xs sm:text-sm font-black text-slate-900 mb-2 leading-snug"></p>
+              <div class="grid grid-cols-3 gap-2 text-[11px] sm:text-xs font-extrabold">
+                <div class="rounded-xl px-2.5 py-1.5 bg-red-50 text-red-950 border border-red-300 truncate">
+                  <span class="font-black">A:</span> <span id="centerQuizOptA"></span>
+                </div>
+                <div class="rounded-xl px-2.5 py-1.5 bg-amber-50 text-amber-950 border border-amber-300 truncate">
+                  <span class="font-black">B:</span> <span id="centerQuizOptB"></span>
+                </div>
+                <div class="rounded-xl px-2.5 py-1.5 bg-emerald-50 text-emerald-950 border border-emerald-300 truncate">
+                  <span class="font-black">C:</span> <span id="centerQuizOptC"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Banner Esito Risposta Quiz -->
+          <div id="quizOutcomeBanner" class="pointer-events-none absolute bottom-3 inset-x-3 z-10 flex justify-center hidden">
+            <div id="quizOutcomeCard" class="max-w-xl w-full rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold shadow-lg border-2 border-red-600 bg-red-50 text-red-950">
+              <div id="quizOutcomeTitle" class="font-black"></div>
+              <div id="quizOutcomeDetail" class="text-xs font-medium mt-0.5"></div>
+            </div>
+          </div>
+
+          <!-- Schermata Avvio -->
+          <div id="startOverlay" class="absolute inset-0 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 text-center z-20 overflow-y-auto">
+            <div class="max-w-md w-full bg-white text-slate-900 rounded-2xl p-4 sm:p-6 border-2 border-slate-300 shadow-2xl my-auto">
+              <div class="text-2xl sm:text-3xl mb-1">🏃</div>
+              <h3 data-i18n="startTitle" class="text-lg sm:text-2xl font-black text-slate-900 mb-1">Pronto a Correre?</h3>
+              <p id="startSubtitle" class="text-xs sm:text-sm text-slate-600 mb-2.5">Supera gli ostacoli e rispondi ogni <strong class="text-slate-900">4 ostacoli</strong> spostandoti nella corsia <strong class="text-slate-900">A</strong>, <strong class="text-slate-900">B</strong> o <strong class="text-slate-900">C</strong>.</p>
+              <div class="bg-slate-50 rounded-xl p-2.5 sm:p-3 mb-2.5 border border-slate-200 text-left">
+                <div data-i18n="activeTopicLabel" class="text-[10px] uppercase font-extrabold text-slate-500">Tema Attivo</div>
+                <div id="overlayTopicTitle" class="text-xs sm:text-sm font-black text-slate-900 truncate">Sistema Solare: pianeti interni ed esterni</div>
+                <div id="overlayMaterialsInfo" class="text-[11px] sm:text-xs text-slate-600 mt-0.5">0 link • 0 foto • Panoramica pronta</div>
+              </div>
+              <div class="bg-amber-50 rounded-xl p-2.5 sm:p-3 mb-3.5 border border-amber-200 text-left">
+                <div data-i18n="startAnswerTimeLabel" class="block text-[10px] uppercase font-extrabold text-amber-900 mb-1.5">⏱️ Tempo per rispondere al quiz</div>
+                <div class="grid grid-cols-5 gap-1.5" id="startTimeButtons">
+                  <button type="button" data-time="3" class="time-choice-btn py-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-amber-950 text-xs font-extrabold cursor-pointer">3s</button>
+                  <button type="button" data-time="5" class="time-choice-btn py-1.5 rounded-lg border border-amber-700 bg-amber-600 text-white text-xs font-black shadow-xs cursor-pointer">5s</button>
+                  <button type="button" data-time="8" class="time-choice-btn py-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-amber-950 text-xs font-extrabold cursor-pointer">8s</button>
+                  <button type="button" data-time="10" class="time-choice-btn py-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-amber-950 text-xs font-extrabold cursor-pointer">10s</button>
+                  <button type="button" data-time="15" class="time-choice-btn py-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-amber-950 text-xs font-extrabold cursor-pointer">15s</button>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <button id="btnStartRun" type="button" data-i18n="btnStartRun" class="btn-action flex-1 py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-sm shadow-md cursor-pointer">▶️ Avvia Corsa</button>
+                <button id="btnOverlayConfig" type="button" data-i18n="btnCustomize" class="btn-action py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs sm:text-sm cursor-pointer">⚙️ Personalizza</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Schermata Pausa -->
+          <div id="pauseOverlay" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-4 text-center z-10">
+            <div class="max-w-sm w-full bg-white text-slate-900 rounded-2xl p-6 border-2 border-slate-300 shadow-2xl">
+              <div class="text-3xl mb-1">⏸️</div>
+              <h3 data-i18n="pauseTitle" class="text-xl font-black text-slate-900 mb-1">Corsa in Pausa</h3>
+              <p data-i18n="pauseDesc" class="text-xs sm:text-sm text-slate-600 mb-4">Controlla la panoramica del tema o modifica tema, link/PowerPoint e foto.</p>
+              <div class="flex flex-col gap-2">
+                <button id="btnResumeRun" type="button" data-i18n="btnResume" class="btn-action w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm cursor-pointer">▶️ Riprendi Corsa</button>
+                <button id="btnPauseToConfig" type="button" data-i18n="btnConfigFull" class="btn-action w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm cursor-pointer">⚙️ Tema, Link &amp; Foto</button>
+                <button id="btnRestartFromPause" type="button" data-i18n="btnRestart" class="btn-action w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-sm cursor-pointer">🔄 Ricomincia Partita</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Schermata Game Over -->
+          <div id="gameOverOverlay" class="hidden absolute inset-0 bg-slate-900/65 backdrop-blur-[2px] flex items-center justify-center p-4 text-center z-20">
+            <div class="max-w-md w-full bg-white text-slate-900 rounded-2xl p-6 border-2 border-red-500 shadow-2xl">
+              <div class="text-3xl mb-1">🛑</div>
+              <h3 data-i18n="goTitle" class="text-2xl font-black text-slate-900 mb-1">5 Vite Esaurite</h3>
+              <p id="gameOverReason" class="text-xs sm:text-sm text-slate-600 mb-4">
+                Hai perso tutte le vite disponibili. Puoi ricominciare subito o cambiare tema.
+              </p>
+
+              <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-3 mb-5 border border-slate-200">
+                <div>
+                  <div data-i18n="hudPoints" class="text-[10px] uppercase font-bold text-slate-500">Punti</div>
+                  <div id="goScore" class="text-lg font-black text-slate-900">0</div>
+                </div>
+                <div>
+                  <div data-i18n="hudObstacles" class="text-[10px] uppercase font-bold text-slate-500">Ostacoli</div>
+                  <div id="goObstacles" class="text-lg font-black text-blue-700">0</div>
+                </div>
+                <div>
+                  <div data-i18n="goQuizRatio" class="text-[10px] uppercase font-bold text-slate-500">Quiz OK / ERR</div>
+                  <div class="text-lg font-black text-slate-900">
+                    <span id="goCorrectQuiz" class="text-emerald-700">0</span>
+                    <span class="text-slate-400">/</span>
+                    <span id="goWrongQuiz" class="text-red-700">0</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2">
+                <button id="btnPlayAgain" type="button" data-i18n="btnPlayAgain" class="btn-action flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md cursor-pointer">🔄 Nuova Corsa</button>
+                <button id="btnGoOpenConfig" type="button" data-i18n="btnChangeTopic" class="btn-action py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm cursor-pointer">⚙️ Cambia Tema</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pulsanti Corsia / Salto / Scivolata -->
+        <div class="light-card rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2">
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btnLaneA" type="button" data-i18n="btnLaneA" class="btn-action py-3.5 px-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-900 border border-red-300 font-black text-xs sm:text-sm cursor-pointer select-none">◀ A Sinistra</button>
+            <button id="btnLaneB" type="button" data-i18n="btnLaneB" class="btn-action py-3.5 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-black text-xs sm:text-sm cursor-pointer select-none">▲ B Centro</button>
+            <button id="btnLaneC" type="button" data-i18n="btnLaneC" class="btn-action py-3.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-black text-xs sm:text-sm cursor-pointer select-none">▶ C Destra</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnJump" type="button" data-i18n="btnJump" class="btn-action py-3.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs sm:text-sm cursor-pointer select-none">⬆️ Salta</button>
+            <button id="btnSlide" type="button" data-i18n="btnSlide" class="btn-action py-3.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-black text-xs sm:text-sm cursor-pointer select-none">⬇️ Scivola</button>
+          </div>
+
+          <div id="controlsHint" class="text-[11px] text-slate-600 font-medium text-center">Mobile: <strong class="text-slate-900">Swipe / Tocca corsia</strong> • PC: <strong class="text-slate-900">◀/▶/A/D/C</strong> • <strong class="text-slate-900">▲/Spazio</strong> salto • <strong class="text-slate-900">▼/S</strong> scivola</div>
+        </div>
+      </section>
+
+      <!-- Colonna Riassunto Visibile senza risposte (5 colonne su desktop) -->
+      <aside class="lg:col-span-5 light-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 max-h-[620px] overflow-y-auto">
+        <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <span data-i18n="summaryBadge" class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Panoramica Tema</span>
+            <h2 id="summaryTopicHeading" class="text-lg sm:text-xl font-black text-slate-900 mt-1.5 leading-snug">Sistema Solare: pianeti interni ed esterni</h2>
+          </div>
+          <button id="btnEditTopicSide" type="button" data-i18n="btnEdit" class="btn-action text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 shrink-0 cursor-pointer">✏️ Modifica</button>
+        </div>
+
+        <div id="summaryOverviewBox" class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 text-xs sm:text-sm text-slate-800 leading-relaxed font-medium"></div>
+
+        <div>
+          <h3 data-i18n="keyFactsTitle" class="text-xs uppercase tracking-wider font-extrabold text-slate-500 mb-2">Ambiti del Tema</h3>
+          <ul id="summaryFactsList" class="space-y-2 text-xs sm:text-sm text-slate-800"></ul>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3">
+          <h3 data-i18n="linksSectionTitle" class="text-xs uppercase tracking-wider font-extrabold text-slate-500 mb-2">Link &amp; PowerPoint</h3>
+          <div id="summaryLinksList" class="space-y-1.5 text-xs"></div>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3">
+          <h3 data-i18n="photosSectionTitle" class="text-xs uppercase tracking-wider font-extrabold text-slate-500 mb-2">Foto Allegati</h3>
+          <div id="summaryPhotosGrid" class="grid grid-cols-3 gap-2"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Modale Riassunto Completo -->
+  <div id="summaryModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col border-2 border-slate-300 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 bg-slate-50">
+        <div>
+          <span data-i18n="modalSummaryBadge" class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Scheda Tema</span>
+          <h3 id="modalSummaryTitle" class="text-lg sm:text-xl font-black text-slate-900"></h3>
+        </div>
+        <button id="btnCloseSummaryModal" type="button" class="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div id="modalSummaryBody" class="p-5 overflow-y-auto space-y-4 text-sm text-slate-800 leading-relaxed"></div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+        <button id="btnSummaryModalEdit" type="button" data-i18n="btnSummaryModalEdit" class="btn-action px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold cursor-pointer">⚙️ Modifica Tema &amp; Materiali</button>
+        <button id="btnSummaryModalCloseBottom" type="button" data-i18n="btnClose" class="btn-action px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold cursor-pointer">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Configurazione Tema, Link/PowerPoint, Foto e Fatti -->
+  <div id="configModal" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 hidden">
+    <div class="bg-white text-slate-900 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col border-2 border-slate-300 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 bg-slate-50">
+        <div>
+          <span data-i18n="configBadge" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Configurazione</span>
+          <h3 data-i18n="configModalTitle" class="text-lg sm:text-xl font-black text-slate-900">Tema, Link/PowerPoint, Foto e Fatti</h3>
+        </div>
+        <button id="btnCloseConfig" type="button" class="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <form id="configForm" class="p-5 overflow-y-auto space-y-4 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label for="inputTopic" data-i18n="labelTopic" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Argomento / Tema (lascia vuoto per farlo scegliere a Gemini)</label>
+            <input id="inputTopic" type="text" placeholder="Es. Sistema Solare, Rivoluzione Francese, Fotosintesi..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label for="inputQuizInterval" data-i18n="labelInterval" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Domanda ogni N ostacoli</label>
+            <select id="inputQuizInterval" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-slate-900 bg-white focus:outline-none focus:border-amber-500">
+              <option value="2">Ogni 2 ostacoli</option>
+              <option value="3">Ogni 3 ostacoli</option>
+              <option value="4" selected>Ogni 4 ostacoli</option>
+              <option value="5">Ogni 5 ostacoli</option>
+              <option value="6">Ogni 6 ostacoli</option>
+            </select>
+          </div>
+          <div>
+            <label for="inputAnswerSeconds" data-i18n="labelAnswerSeconds" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Tempo per rispondere (secondi)</label>
+            <select id="inputAnswerSeconds" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-slate-900 bg-white focus:outline-none focus:border-amber-500">
+              <option value="3">3 secondi</option>
+              <option value="5" selected>5 secondi</option>
+              <option value="8">8 secondi</option>
+              <option value="10">10 secondi</option>
+              <option value="15">15 secondi</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="inputApiKey" data-i18n="labelApiKey" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Gemini API Key (opzionale, salvata solo in memoria sessione)</label>
+            <input id="inputApiKey" type="password" autocomplete="off" placeholder="AIza..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <div>
+          <div data-i18n="quickPresetsTitle" class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Temi Rapidi Pronti</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-preset-idx="0" data-preset="Sistema Solare: pianeti interni ed esterni" class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-800 border border-slate-300 text-xs font-bold cursor-pointer">🪐 Sistema Solare</button>
+            <button type="button" data-preset-idx="1" data-preset="Repubblica Romana: magistrature ed espansione" class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-800 border border-slate-300 text-xs font-bold cursor-pointer">🏛️ Repubblica Romana</button>
+            <button type="button" data-preset-idx="2" data-preset="Cellula vegetale e fotosintesi" class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-800 border border-slate-300 text-xs font-bold cursor-pointer">🌿 Fotosintesi</button>
+            <button type="button" data-preset-idx="3" data-preset="Fiumi e rilievi d'Italia" class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-800 border border-slate-300 text-xs font-bold cursor-pointer">🏔️ Geografia d'Italia</button>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
+          <div data-i18n="linksBoxTitle" class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Link Web o PowerPoint (.ppt / .pptx / Google Slides)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+            <input id="inputLinkTitle" type="text" placeholder="Titolo (es. Slide Storia)" class="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900" />
+            <input id="inputLinkUrl" type="url" placeholder="https://..." class="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900" />
+            <button id="btnAddLink" type="button" data-i18n="btnAddLink" class="btn-action rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3 py-2 cursor-pointer">+ Aggiungi</button>
+          </div>
+          <div id="configLinksList" class="space-y-1.5"></div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
+          <div data-i18n="photosBoxTitle" class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Foto / Immagini Allegati</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="inputPhotos" type="file" accept="image/*" multiple class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700" />
+            <input id="inputPhotoCaption" type="text" placeholder="Descrizione breve di ciò che mostra la foto" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900" />
+          </div>
+          <div id="configPhotosPreview" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <div>
+          <label for="inputNotes" data-i18n="labelNotes" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Dati / Testo / Fatti Specifici (opzionale)</label>
+          <textarea id="inputNotes" rows="3" placeholder="Incolla qui date, definizioni o testo da trasformare in riassunto e quiz..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:border-amber-500"></textarea>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button id="btnCancelConfig" type="button" data-i18n="btnCancel" class="btn-action px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs sm:text-sm cursor-pointer">Annulla</button>
+          <button type="submit" data-i18n="btnSaveConfig" class="btn-action px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs sm:text-sm shadow-md cursor-pointer">💾 Genera Riassunto &amp; Prepara Corsa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      window.addEventListener('error', (ev) => {
+        const fb = document.getElementById('errorFallback');
+        const msg = document.getElementById('errorFallbackMessage');
+        if (fb && msg) {
+          msg.textContent = ev && ev.message ? ev.message : 'Riavvia la sessione per ripristinare il gioco.';
+          fb.classList.remove('hidden');
+        }
+      });
+
+      const btnReloadClean = document.getElementById('btnReloadClean');
+      if (btnReloadClean) {
+        btnReloadClean.addEventListener('click', () => {
+          const fb = document.getElementById('errorFallback');
+          if (fb) fb.classList.add('hidden');
+          resetRun();
+          state.mode = 'start';
+          syncOverlays();
+        });
+      }
+
+      const I18N = {
+        it: {
+          langName: 'italiano',
+          errBadge: '⚠️ Avviso Tecnico',
+          errTitle: 'Si è verificato un imprevisto nella visualizzazione',
+          errDefaultMsg: 'Riavvia la sessione per ripristinare il gioco.',
+          btnReloadClean: '🔄 Ripristina Runner Quiz',
+          headerLivesBadge: (n, sec) => `5 Vite • Ogni ${n} ostacoli • ${sec}s quiz`,
+          headerSubtitle: 'Corri sulle 3 corsie, leggi la panoramica del tema e rispondi entrando nella corsia <strong class="text-slate-900">A</strong>, <strong class="text-slate-900">B</strong> o <strong class="text-slate-900">C</strong>.',
+          btnConfig: 'Tema, Link & Foto',
+          btnSummary: 'Riassunto',
+          btnDownload: 'Scarica Gioco',
+          btnPause: 'Pausa',
+          btnResumeShort: 'Riprendi',
+          btnFullscreen: 'Schermo Intero',
+          btnExitFullscreen: 'Esci Schermo Intero',
+          btnFullscreenTitle: 'Attiva o disattiva schermo intero',
+          hudLives: 'Vite',
+          hudPoints: 'Punti',
+          hudObstacles: 'Ostacoli',
+          hudNextQuiz: 'Prossimo Quiz',
+          hudStreak: 'Serie',
+          hudTopicLabel: 'Tema:',
+          quizBadge: 'Domanda Quiz • Scegli Corsia',
+          portalsProgress: (remSec) => `Portali A/B/C • ${remSec.toFixed(1)}s`,
+          startTitle: 'Pronto a Correre?',
+          startSubtitle: (n) => `Supera gli ostacoli e rispondi ogni <strong class="text-slate-900">${n} ostacoli</strong> spostandoti nella corsia <strong class="text-slate-900">A</strong>, <strong class="text-slate-900">B</strong> o <strong class="text-slate-900">C</strong>.`,
+          startAnswerTimeLabel: '⏱️ Tempo per rispondere al quiz',
+          labelAnswerSeconds: 'Tempo per rispondere (secondi)',
+          labelApiKey: 'Gemini API Key (opzionale, salvata solo in memoria sessione)',
+          nSeconds: (s) => `${s} secondi`,
+          activeTopicLabel: 'Tema Attivo',
+          materialsInfo: (links, photos) => `${links} link • ${photos} foto • Panoramica pronta`,
+          btnStartRun: '▶️ Avvia Corsa',
+          btnCustomize: '⚙️ Personalizza',
+          pauseTitle: 'Corsa in Pausa',
+          pauseDesc: 'Controlla la panoramica del tema o modifica tema, link/PowerPoint e foto.',
+          btnResume: '▶️ Riprendi Corsa',
+          btnConfigFull: '⚙️ Tema, Link & Foto',
+          btnRestart: '🔄 Ricomincia Partita',
+          goTitle: '5 Vite Esaurite',
+          goDefaultReason: 'Hai perso tutte le vite disponibili. Puoi ricominciare subito o cambiare tema.',
+          goQuizRatio: 'Quiz OK / ERR',
+          btnPlayAgain: '🔄 Nuova Corsa',
+          btnChangeTopic: '⚙️ Cambia Tema',
+          btnLaneA: '◀ A Sinistra',
+          btnLaneB: '▲ B Centro',
+          btnLaneC: '▶ C Destra',
+          btnJump: '⬆️ Salta',
+          btnSlide: '⬇️ Scivola',
+          controlsHint: 'Mobile: <strong class="text-slate-900">Swipe / Tocca corsia</strong> • PC: <strong class="text-slate-900">◀/▶/A/D/C</strong> • <strong class="text-slate-900">▲/Spazio</strong> salto • <strong class="text-slate-900">▼/S</strong> scivola',
+          summaryBadge: 'Panoramica Tema',
+          btnEdit: '✏️ Modifica',
+          keyFactsTitle: 'Ambiti del Tema',
+          linksSectionTitle: 'Link & PowerPoint',
+          photosSectionTitle: 'Foto Allegati',
+          noLinksText: 'Nessun link o file PowerPoint aggiunto.',
+          openLinkText: 'Apri ↗',
+          linkFallbackLabel: 'Link',
+          noPhotosText: 'Nessuna foto caricata.',
+          modalSummaryBadge: 'Scheda Tema',
+          modalOverviewHeading: 'Contesto del Tema',
+          modalFactsHeading: 'Ambiti Trattati',
+          btnSummaryModalEdit: '⚙️ Modifica Tema & Materiali',
+          btnClose: 'Chiudi',
+          configBadge: 'Configurazione',
+          configModalTitle: 'Tema, Link/PowerPoint, Foto e Fatti',
+          labelTopic: 'Argomento / Tema (lascia vuoto per farlo scegliere a Gemini)',
+          placeholderTopic: 'Es. Sistema Solare, Rivoluzione Francese, Fotosintesi...',
+          labelInterval: 'Domanda ogni N ostacoli',
+          everyNObstacles: (n) => `Ogni ${n} ostacoli`,
+          quickPresetsTitle: 'Temi Rapidi Pronti',
+          presets: [
+            { btn: '🪐 Sistema Solare', topic: 'Sistema Solare: pianeti interni ed esterni' },
+            { btn: '🏛️ Repubblica Romana', topic: 'Repubblica Romana: magistrature ed espansione' },
+            { btn: '🌿 Fotosintesi', topic: 'Cellula vegetale e fotosintesi' },
+            { btn: "🏔️ Geografia d'Italia", topic: "Fiumi e rilievi d'Italia" }
+          ],
+          linksBoxTitle: 'Link Web o PowerPoint (.ppt / .pptx / Google Slides)',
+          placeholderLinkTitle: 'Titolo (es. Slide Storia)',
+          btnAddLink: '+ Aggiungi',
+          photosBoxTitle: 'Foto / Immagini Allegati',
+          placeholderPhotoCaption: 'Descrizione breve di ciò che mostra la foto',
+          labelNotes: 'Dati / Testo / Fatti Specifici (opzionale)',
+          placeholderNotes: 'Incolla qui date, definizioni o testo da trasformare in riassunto e quiz...',
+          btnCancel: 'Annulla',
+          btnSaveConfig: '💾 Genera Riassunto & Prepara Corsa',
+          toastObstacleHit: 'Ostacolo colpito! -1 vita',
+          toastSoundOn: 'Audio attivo.',
+          toastSoundOff: 'Audio disattivato.',
+          toastMissingUrl: 'Inserisci prima un link o indirizzo PowerPoint.',
+          toastPhotoError: (name) => `Errore nel caricamento di ${name}.`,
+          hitObstacleReason: 'Hai urtato un ostacolo e perso una vita.',
+          portalCorrectTitle: (letter, bonus) => `✅ Portale ${letter} corretto! +${bonus} punti`,
+          portalWrongReason: (chosen, right) => `Portale ${chosen} errato (corretto: ${right}). Vite esaurite.`,
+          portalWrongTitle: (chosen, right) => `❌ Portale ${chosen} errato! Corretto: ${right} (-1 vita)`,
+          generatingMsg: 'Gemini sta generando riassunto e domande su',
+          generatingNoTopicMsg: 'Argomento non indicato: Gemini sta generando riassunto e domande...',
+          readyMsg: 'Riassunto pronto su',
+          toastDownloaded: 'File "runner-quiz.html" salvato! Controlla Download.',
+          defaultTopic: 'Sistema Solare: pianeti interni ed esterni',
+          fallbackNoTopic: 'Storia della Stampa e Caratteri Mobili',
+          fallbackLinkPrefix: 'Contenuto da link:',
+          summaryOverviewTpl: (t) => `Panoramica generale su "${t}": il riassunto introduce i temi e i concetti chiave senza anticipare le risposte delle domande.`,
+          summaryConceptPrefix: 'Ambito'
+        },
+        en: {
+          langName: 'English',
+          errBadge: '⚠️ Technical Notice',
+          errTitle: 'An unexpected display error occurred',
+          errDefaultMsg: 'Restart the session to restore the game.',
+          btnReloadClean: '🔄 Restore Runner Quiz',
+          headerLivesBadge: (n, sec) => `5 Lives • Every ${n} obstacles • ${sec}s quiz`,
+          headerSubtitle: 'Run across the 3 lanes, read the topic overview and answer by entering lane <strong class="text-slate-900">A</strong>, <strong class="text-slate-900">B</strong> or <strong class="text-slate-900">C</strong>.',
+          btnConfig: 'Topic, Links & Photos',
+          btnSummary: 'Summary',
+          btnDownload: 'Download Game',
+          btnPause: 'Pause',
+          btnResumeShort: 'Resume',
+          btnFullscreen: 'Fullscreen',
+          btnExitFullscreen: 'Exit Fullscreen',
+          btnFullscreenTitle: 'Toggle fullscreen mode',
+          hudLives: 'Lives',
+          hudPoints: 'Points',
+          hudObstacles: 'Obstacles',
+          hudNextQuiz: 'Next Quiz',
+          hudStreak: 'Streak',
+          hudTopicLabel: 'Topic:',
+          quizBadge: 'Quiz Question • Pick Lane',
+          portalsProgress: (remSec) => `Portals A/B/C • ${remSec.toFixed(1)}s`,
+          startTitle: 'Ready to Run?',
+          startSubtitle: (n) => `Dodge obstacles and answer every <strong class="text-slate-900">${n} obstacles</strong> by moving into lane <strong class="text-slate-900">A</strong>, <strong class="text-slate-900">B</strong> or <strong class="text-slate-900">C</strong>.`,
+          startAnswerTimeLabel: '⏱️ Time to answer quiz',
+          labelAnswerSeconds: 'Time to answer (seconds)',
+          labelApiKey: 'Gemini API Key (optional, kept in session memory only)',
+          nSeconds: (s) => `${s} seconds`,
+          activeTopicLabel: 'Active Topic',
+          materialsInfo: (links, photos) => `${links} links • ${photos} photos • Topic overview ready`,
+          btnStartRun: '▶️ Start Run',
+          btnCustomize: '⚙️ Customize',
+          pauseTitle: 'Run Paused',
+          pauseDesc: 'Review the topic overview or edit topic, links/PowerPoint and photos.',
+          btnResume: '▶️ Resume Run',
+          btnConfigFull: '⚙️ Topic, Links & Photos',
+          btnRestart: '🔄 Restart Match',
+          goTitle: 'All 5 Lives Lost',
+          goDefaultReason: 'You lost all available lives. You can restart right away or change the topic.',
+          goQuizRatio: 'Quiz OK / ERR',
+          btnPlayAgain: '🔄 New Run',
+          btnChangeTopic: '⚙️ Change Topic',
+          btnLaneA: '◀ A Left',
+          btnLaneB: '▲ B Center',
+          btnLaneC: '▶ C Right',
+          btnJump: '⬆️ Jump',
+          btnSlide: '⬇️ Slide',
+          controlsHint: 'Mobile: <strong class="text-slate-900">Swipe / Tap lane</strong> • PC: <strong class="text-slate-900">◀/▶/A/D/C</strong> • <strong class="text-slate-900">▲/Space</strong> jump • <strong class="text-slate-900">▼/S</strong> slide',
+          summaryBadge: 'Topic Overview',
+          btnEdit: '✏️ Edit',
+          keyFactsTitle: 'Topic Areas',
+          linksSectionTitle: 'Links & PowerPoint',
+          photosSectionTitle: 'Attached Photos',
+          noLinksText: 'No links or PowerPoint files added.',
+          openLinkText: 'Open ↗',
+          linkFallbackLabel: 'Link',
+          noPhotosText: 'No photos uploaded.',
+          modalSummaryBadge: 'Topic Sheet',
+          modalOverviewHeading: 'Topic Context',
+          modalFactsHeading: 'Covered Areas',
+          btnSummaryModalEdit: '⚙️ Edit Topic & Materials',
+          btnClose: 'Close',
+          configBadge: 'Settings',
+          configModalTitle: 'Topic, Links/PowerPoint, Photos & Facts',
+          labelTopic: 'Topic / Subject (leave empty for Gemini to choose)',
+          placeholderTopic: 'E.g. Solar System, French Revolution, Photosynthesis...',
+          labelInterval: 'Question every N obstacles',
+          everyNObstacles: (n) => `Every ${n} obstacles`,
+          quickPresetsTitle: 'Quick Ready Topics',
+          presets: [
+            { btn: '🪐 Solar System', topic: 'Solar System: inner and outer planets' },
+            { btn: '🏛️ Roman Republic', topic: 'Roman Republic: magistracies and expansion' },
+            { btn: '🌿 Photosynthesis', topic: 'Plant cell and photosynthesis' },
+            { btn: '🏔️ Geography of Italy', topic: 'Rivers and mountains of Italy' }
+          ],
+          linksBoxTitle: 'Web Link or PowerPoint (.ppt / .pptx / Google Slides)',
+          placeholderLinkTitle: 'Title (e.g. History Slides)',
+          btnAddLink: '+ Add',
+          photosBoxTitle: 'Attached Photos / Images',
+          placeholderPhotoCaption: 'Brief description of what the photo shows',
+          labelNotes: 'Specific Data / Text / Facts (optional)',
+          placeholderNotes: 'Paste dates, definitions or text here to turn into summary and quiz...',
+          btnCancel: 'Cancel',
+          btnSaveConfig: '💾 Generate Summary & Prepare Run',
+          toastObstacleHit: 'Obstacle hit! -1 life',
+          toastSoundOn: 'Sound enabled.',
+          toastSoundOff: 'Sound muted.',
+          toastMissingUrl: 'Please enter a link or PowerPoint URL first.',
+          toastPhotoError: (name) => `Error loading ${name}.`,
+          hitObstacleReason: 'You hit an obstacle and lost a life.',
+          portalCorrectTitle: (letter, bonus) => `✅ Portal ${letter} correct! +${bonus} points`,
+          portalWrongReason: (chosen, right) => `Portal ${chosen} wrong (correct: ${right}). No lives left.`,
+          portalWrongTitle: (chosen, right) => `❌ Portal ${chosen} wrong! Correct: ${right} (-1 life)`,
+          generatingMsg: 'Gemini is generating summary and questions on',
+          generatingNoTopicMsg: 'No topic entered: Gemini is generating summary and questions...',
+          readyMsg: 'Summary ready on',
+          toastDownloaded: 'File "runner-quiz.html" saved! Check Downloads.',
+          defaultTopic: 'Solar System: inner and outer planets',
+          fallbackNoTopic: 'History of Printing and Movable Type',
+          fallbackLinkPrefix: 'Content from link:',
+          summaryOverviewTpl: (t) => `General overview of "${t}": this summary outlines the main areas of the topic without revealing the quiz answers.`,
+          summaryConceptPrefix: 'Area'
+        },
+        es: {
+          langName: 'español',
+          errBadge: '⚠️ Aviso Técnico',
+          errTitle: 'Se ha producido un error inesperado en la pantalla',
+          errDefaultMsg: 'Reinicia la sesión para restaurar el juego.',
+          btnReloadClean: '🔄 Restaurar Runner Quiz',
+          headerLivesBadge: (n, sec) => `5 Vidas • Cada ${n} obstáculos • ${sec}s quiz`,
+          headerSubtitle: 'Corre por los 3 carriles, lee la panorámica del tema y responde entrando en el carril <strong class="text-slate-900">A</strong>, <strong class="text-slate-900">B</strong> o <strong class="text-slate-900">C</strong>.',
+          btnConfig: 'Tema, Enlaces y Fotos',
+          btnSummary: 'Resumen',
+          btnDownload: 'Descargar Juego',
+          btnPause: 'Pausa',
+          btnResumeShort: 'Reanudar',
+          btnFullscreen: 'Pantalla Completa',
+          btnExitFullscreen: 'Salir Pantalla Completa',
+          btnFullscreenTitle: 'Activar o desactivar pantalla completa',
+          hudLives: 'Vidas',
+          hudPoints: 'Puntos',
+          hudObstacles: 'Obstáculos',
+          hudNextQuiz: 'Próximo Quiz',
+          hudStreak: 'Racha',
+          hudTopicLabel: 'Tema:',
+          quizBadge: 'Pregunta Quiz • Elige Carril',
+          portalsProgress: (remSec) => `Portales A/B/C • ${remSec.toFixed(1)}s`,
+          startTitle: '¿Listo para Correr?',
+          startSubtitle: (n) => `Esquiva los obstáculos y responde cada <strong class="text-slate-900">${n} obstáculos</strong> moviéndote al carril <strong class="text-slate-900">A</strong>, <strong class="text-slate-900">B</strong> o <strong class="text-slate-900">C</strong>.`,
+          startAnswerTimeLabel: '⏱️ Tiempo para responder al quiz',
+          labelAnswerSeconds: 'Tiempo para responder (segundos)',
+          labelApiKey: 'Gemini API Key (opcional, solo en memoria de sesión)',
+          nSeconds: (s) => `${s} segundos`,
+          activeTopicLabel: 'Tema Activo',
+          materialsInfo: (links, photos) => `${links} enlaces • ${photos} fotos • Panorámica lista`,
+          btnStartRun: '▶️ Iniciar Carrera',
+          btnCustomize: '⚙️ Personalizar',
+          pauseTitle: 'Carrera en Pausa',
+          pauseDesc: 'Consulta la panorámica del tema o edita tema, enlaces/PowerPoint y fotos.',
+          btnResume: '▶️ Reanudar Carrera',
+          btnConfigFull: '⚙️ Tema, Enlaces y Fotos',
+          btnRestart: '🔄 Reiniciar Partida',
+          goTitle: '5 Vidas Agotadas',
+          goDefaultReason: 'Has perdido todas las vidas disponibles. Puedes reiniciar ahora o cambiar de tema.',
+          goQuizRatio: 'Quiz OK / ERR',
+          btnPlayAgain: '🔄 Nueva Carrera',
+          btnChangeTopic: '⚙️ Cambiar Tema',
+          btnLaneA: '◀ A Izquierda',
+          btnLaneB: '▲ B Centro',
+          btnLaneC: '▶ C Derecha',
+          btnJump: '⬆️ Saltar',
+          btnSlide: '⬇️ Deslizar',
+          controlsHint: 'Móvil: <strong class="text-slate-900">Deslizar / Tocar carril</strong> • PC: <strong class="text-slate-900">◀/▶/A/D/C</strong> • <strong class="text-slate-900">▲/Espacio</strong> saltar • <strong class="text-slate-900">▼/S</strong> deslizar',
+          summaryBadge: 'Panorámica del Tema',
+          btnEdit: '✏️ Editar',
+          keyFactsTitle: 'Ámbitos del Tema',
+          linksSectionTitle: 'Enlaces y PowerPoint',
+          photosSectionTitle: 'Fotos Adjuntas',
+          noLinksText: 'No se han añadido enlaces ni archivos PowerPoint.',
+          openLinkText: 'Abrir ↗',
+          linkFallbackLabel: 'Enlace',
+          noPhotosText: 'No se han subido fotos.',
+          modalSummaryBadge: 'Ficha del Tema',
+          modalOverviewHeading: 'Contexto del Tema',
+          modalFactsHeading: 'Ámbitos Tratados',
+          btnSummaryModalEdit: '⚙️ Editar Tema y Materiales',
+          btnClose: 'Cerrar',
+          configBadge: 'Configuración',
+          configModalTitle: 'Tema, Enlaces/PowerPoint, Fotos y Hechos',
+          labelTopic: 'Tema / Materia (déjalo vacío para que Gemini elija)',
+          placeholderTopic: 'Ej. Sistema Solar, Revolución Francesa, Fotosíntesis...',
+          labelInterval: 'Pregunta cada N obstáculos',
+          everyNObstacles: (n) => `Cada ${n} obstáculos`,
+          quickPresetsTitle: 'Temas Rápidos Listos',
+          presets: [
+            { btn: '🪐 Sistema Solar', topic: 'Sistema Solar: planetas interiores y exteriores' },
+            { btn: '🏛️ República Romana', topic: 'República Romana: magistraturas y expansión' },
+            { btn: '🌿 Fotosíntesis', topic: 'Célula vegetal y fotosíntesis' },
+            { btn: '🏔️ Geografía de Italia', topic: 'Ríos y relieves de Italia' }
+          ],
+          linksBoxTitle: 'Enlace Web o PowerPoint (.ppt / .pptx / Google Slides)',
+          placeholderLinkTitle: 'Título (ej. Diapositivas Historia)',
+          btnAddLink: '+ Añadir',
+          photosBoxTitle: 'Fotos / Imágenes Adjuntas',
+          placeholderPhotoCaption: 'Breve descripción de lo que muestra la foto',
+          labelNotes: 'Datos / Texto / Hechos Específicos (opcional)',
+          placeholderNotes: 'Pega aquí fechas, definiciones o texto para convertir en resumen y quiz...',
+          btnCancel: 'Cancelar',
+          btnSaveConfig: '💾 Generar Resumen y Preparar Carrera',
+          toastObstacleHit: '¡Obstáculo golpeado! -1 vida',
+          toastSoundOn: 'Sonido activado.',
+          toastSoundOff: 'Sonido silenciado.',
+          toastMissingUrl: 'Introduce primero un enlace o dirección de PowerPoint.',
+          toastPhotoError: (name) => `Error al cargar ${name}.`,
+          hitObstacleReason: 'Has chocado con un obstáculo y perdido una vida.',
+          portalCorrectTitle: (letter, bonus) => `✅ ¡Portal ${letter} correcto! +${bonus} puntos`,
+          portalWrongReason: (chosen, right) => `Portal ${chosen} incorrecto (correcto: ${right}). Vidas agotadas.`,
+          portalWrongTitle: (chosen, right) => `❌ ¡Portal ${chosen} incorrecto! Correcto: ${right} (-1 vida)`,
+          generatingMsg: 'Gemini está generando resumen y preguntas sobre',
+          generatingNoTopicMsg: 'Sin tema: Gemini está generando resumen y preguntas...',
+          readyMsg: 'Resumen listo sobre',
+          toastDownloaded: '¡Archivo "runner-quiz.html" guardado! Revisa Descargas.',
+          defaultTopic: 'Sistema Solar: planetas interiores y exteriores',
+          fallbackNoTopic: 'Historia de la Imprenta y los Tipos Móviles',
+          fallbackLinkPrefix: 'Contenido del enlace:',
+          summaryOverviewTpl: (t) => `Panorámica general sobre "${t}": resume los ámbitos principales sin adelantar las respuestas de las preguntas.`,
+          summaryConceptPrefix: 'Ámbito'
+        },
+        fr: {
+          langName: 'français',
+          errBadge: '⚠️ Avis Technique',
+          errTitle: "Une erreur d'affichage inattendue s'est produite",
+          errDefaultMsg: 'Redémarre la session pour restaurer le jeu.',
+          btnReloadClean: '🔄 Restaurer Runner Quiz',
+          headerLivesBadge: (n, sec) => `5 Vies • Tous les ${n} obstacles • ${sec}s quiz`,
+          headerSubtitle: 'Cours sur les 3 voies, lis l’aperçu du thème et réponds en entrant dans la voie <strong class="text-slate-900">A</strong>, <strong class="text-slate-900">B</strong> ou <strong class="text-slate-900">C</strong>.',
+          btnConfig: 'Thème, Liens & Photos',
+          btnSummary: 'Résumé',
+          btnDownload: 'Télécharger',
+          btnPause: 'Pause',
+          btnResumeShort: 'Reprendre',
+          btnFullscreen: 'Plein Écran',
+          btnExitFullscreen: 'Quitter Plein Écran',
+          btnFullscreenTitle: 'Activer ou quitter le plein écran',
+          hudLives: 'Vies',
+          hudPoints: 'Points',
+          hudObstacles: 'Obstacles',
+          hudNextQuiz: 'Prochain Quiz',
+          hudStreak: 'Série',
+          hudTopicLabel: 'Thème :',
+          quizBadge: 'Question Quiz • Choisis Voie',
+          portalsProgress: (remSec) => `Portails A/B/C • ${remSec.toFixed(1)}s`,
+          startTitle: 'Prêt à Courir ?',
+          startSubtitle: (n) => `Évite les obstacles et réponds tous les <strong class="text-slate-900">${n} obstacles</strong> en te plaçant dans la voie <strong class="text-slate-900">A</strong>, <strong class="text-slate-900">B</strong> ou <strong class="text-slate-900">C</strong>.`,
+          startAnswerTimeLabel: '⏱️ Temps pour répondre au quiz',
+          labelAnswerSeconds: 'Temps pour répondre (secondes)',
+          labelApiKey: 'Clé API Gemini (optionnelle, mémoire de session uniquement)',
+          nSeconds: (s) => `${s} secondes`,
+          activeTopicLabel: 'Thème Actif',
+          materialsInfo: (links, photos) => `${links} liens • ${photos} photos • Aperçu prêt`,
+          btnStartRun: '▶️ Lancer la Course',
+          btnCustomize: '⚙️ Personnaliser',
+          pauseTitle: 'Course en Pause',
+          pauseDesc: 'Consulte l’aperçu du thème ou modifie le thème, les liens/PowerPoint et les photos.',
+          btnResume: '▶️ Reprendre la Course',
+          btnConfigFull: '⚙️ Thème, Liens & Photos',
+          btnRestart: '🔄 Recommencer',
+          goTitle: '5 Vies Épuisées',
+          goDefaultReason: 'Tu as perdu toutes tes vies disponibles. Tu peux recommencer ou changer de thème.',
+          goQuizRatio: 'Quiz OK / ERR',
+          btnPlayAgain: '🔄 Nouvelle Course',
+          btnChangeTopic: '⚙️ Changer de Thème',
+          btnLaneA: '◀ A Gauche',
+          btnLaneB: '▲ B Centre',
+          btnLaneC: '▶ C Droite',
+          btnJump: '⬆️ Sauter',
+          btnSlide: '⬇️ Glisser',
+          controlsHint: 'Mobile : <strong class="text-slate-900">Balayer / Toucher voie</strong> • PC : <strong class="text-slate-900">◀/▶/A/D/C</strong> • <strong class="text-slate-900">▲/Espace</strong> sauter • <strong class="text-slate-900">▼/S</strong> glisser',
+          summaryBadge: 'Aperçu du Thème',
+          btnEdit: '✏️ Modifier',
+          keyFactsTitle: 'Domaines du Thème',
+          linksSectionTitle: 'Liens & PowerPoint',
+          photosSectionTitle: 'Photos Jointes',
+          noLinksText: 'Aucun lien ou fichier PowerPoint ajouté.',
+          openLinkText: 'Ouvrir ↗',
+          linkFallbackLabel: 'Lien',
+          noPhotosText: 'Aucune photo téléchargée.',
+          modalSummaryBadge: 'Fiche Thème',
+          modalOverviewHeading: 'Contexte du Thème',
+          modalFactsHeading: 'Domaines Abordés',
+          btnSummaryModalEdit: '⚙️ Modifier Thème & Supports',
+          btnClose: 'Fermer',
+          configBadge: 'Configuration',
+          configModalTitle: 'Thème, Liens/PowerPoint, Photos et Faits',
+          labelTopic: 'Sujet / Thème (laisse vide pour que Gemini choisisse)',
+          placeholderTopic: 'Ex. Système Solaire, Révolution Française, Photosynthèse...',
+          labelInterval: 'Question tous les N obstacles',
+          everyNObstacles: (n) => `Tous les ${n} obstacles`,
+          quickPresetsTitle: 'Thèmes Rapides Prêts',
+          presets: [
+            { btn: '🪐 Système Solaire', topic: 'Système Solaire : planètes intérieures et extérieures' },
+            { btn: '🏛️ République Romaine', topic: 'République Romaine : magistratures et expansion' },
+            { btn: '🌿 Photosynthèse', topic: 'Cellule végétale et photosynthèse' },
+            { btn: "🏔️ Géographie d'Italie", topic: "Fleuves et reliefs d'Italie" }
+          ],
+          linksBoxTitle: 'Lien Web ou PowerPoint (.ppt / .pptx / Google Slides)',
+          placeholderLinkTitle: 'Titre (ex. Diapos Histoire)',
+          btnAddLink: '+ Ajouter',
+          photosBoxTitle: 'Photos / Images Jointes',
+          placeholderPhotoCaption: 'Brève description de ce que montre la photo',
+          labelNotes: 'Données / Texte / Faits Spécifiques (optionnel)',
+          placeholderNotes: 'Colle ici des dates, définitions ou textes à transformer en résumé et quiz...',
+          btnCancel: 'Annuler',
+          btnSaveConfig: '💾 Générer le Résumé & Préparer',
+          toastObstacleHit: 'Obstacle heurté ! -1 vie',
+          toastSoundOn: 'Son activé.',
+          toastSoundOff: 'Son coupé.',
+          toastMissingUrl: "Saisis d'abord un lien ou une adresse PowerPoint.",
+          toastPhotoError: (name) => `Erreur lors du chargement de ${name}.`,
+          hitObstacleReason: 'Tu as heurté un obstacle et perdu une vie.',
+          portalCorrectTitle: (letter, bonus) => `✅ Portail ${letter} correct ! +${bonus} points`,
+          portalWrongReason: (chosen, right) => `Portail ${chosen} incorrect (correct : ${right}). Vies épuisées.`,
+          portalWrongTitle: (chosen, right) => `❌ Portail ${chosen} incorrect ! Correct : ${right} (-1 vie)`,
+          generatingMsg: 'Gemini génère le résumé et les questions sur',
+          generatingNoTopicMsg: 'Aucun thème saisi : Gemini génère le résumé et les questions...',
+          readyMsg: 'Résumé prêt sur',
+          toastDownloaded: 'Fichier « runner-quiz.html » enregistré ! Vérifie Téléchargements.',
+          defaultTopic: 'Système Solaire : planètes intérieures et extérieures',
+          fallbackNoTopic: "Histoire de l'Imprimerie et des Caractères Mobiles",
+          fallbackLinkPrefix: 'Contenu du lien :',
+          summaryOverviewTpl: (t) => `Aperçu général sur « ${t} » : présente les grands axes du sujet sans dévoiler les réponses du quiz.`,
+          summaryConceptPrefix: 'Axe'
+        },
+        de: {
+          langName: 'Deutsch',
+          errBadge: '⚠️ Technischer Hinweis',
+          errTitle: 'Ein unerwarteter Anzeigefehler ist aufgetreten',
+          errDefaultMsg: 'Starte die Sitzung neu, um das Spiel wiederherzustellen.',
+          btnReloadClean: '🔄 Runner Quiz wiederherstellen',
+          headerLivesBadge: (n, sec) => `5 Leben • Alle ${n} Hindernisse • ${sec}s Quiz`,
+          headerSubtitle: 'Laufe auf den 3 Spuren, lies die Themenübersicht und antworte über Spur <strong class="text-slate-900">A</strong>, <strong class="text-slate-900">B</strong> oder <strong class="text-slate-900">C</strong>.',
+          btnConfig: 'Thema, Links & Fotos',
+          btnSummary: 'Zusammenfassung',
+          btnDownload: 'Herunterladen',
+          btnPause: 'Pause',
+          btnResumeShort: 'Weiter',
+          btnFullscreen: 'Vollbild',
+          btnExitFullscreen: 'Vollbild beenden',
+          btnFullscreenTitle: 'Vollbildmodus umschalten',
+          hudLives: 'Leben',
+          hudPoints: 'Punkte',
+          hudObstacles: 'Hindernisse',
+          hudNextQuiz: 'Nächstes Quiz',
+          hudStreak: 'Serie',
+          hudTopicLabel: 'Thema:',
+          quizBadge: 'Quizfrage • Spur wählen',
+          portalsProgress: (remSec) => `Portale A/B/C • ${remSec.toFixed(1)}s`,
+          startTitle: 'Bereit zum Laufen?',
+          startSubtitle: (n) => `Weiche Hindernissen aus und antworte alle <strong class="text-slate-900">${n} Hindernisse</strong> auf Spur <strong class="text-slate-900">A</strong>, <strong class="text-slate-900">B</strong> oder <strong class="text-slate-900">C</strong>.`,
+          startAnswerTimeLabel: '⏱️ Antwortzeit für das Quiz',
+          labelAnswerSeconds: 'Antwortzeit (Sekunden)',
+          labelApiKey: 'Gemini API Key (optional, nur im Sitzungsspeicher)',
+          nSeconds: (s) => `${s} Sekunden`,
+          activeTopicLabel: 'Aktives Thema',
+          materialsInfo: (links, photos) => `${links} Links • ${photos} Fotos • Übersicht bereit`,
+          btnStartRun: '▶️ Lauf starten',
+          btnCustomize: '⚙️ Anpassen',
+          pauseTitle: 'Lauf pausiert',
+          pauseDesc: 'Prüfe die Themenübersicht oder ändere Thema, Links/PowerPoint und Fotos.',
+          btnResume: '▶️ Lauf fortsetzen',
+          btnConfigFull: '⚙️ Thema, Links & Fotos',
+          btnRestart: '🔄 Neu starten',
+          goTitle: 'Alle 5 Leben verbraucht',
+          goDefaultReason: 'Du hast alle verfügbaren Leben verloren. Du kannst sofort neu starten oder das Thema ändern.',
+          goQuizRatio: 'Quiz OK / ERR',
+          btnPlayAgain: '🔄 Neuer Lauf',
+          btnChangeTopic: '⚙️ Thema ändern',
+          btnLaneA: '◀ A Links',
+          btnLaneB: '▲ B Mitte',
+          btnLaneC: '▶ C Rechts',
+          btnJump: '⬆️ Springen',
+          btnSlide: '⬇️ Rutschen',
+          controlsHint: 'Mobil: <strong class="text-slate-900">Wischen / Spur tippen</strong> • PC: <strong class="text-slate-900">◀/▶/A/D/C</strong> • <strong class="text-slate-900">▲/Leertaste</strong> springen • <strong class="text-slate-900">▼/S</strong> rutschen',
+          summaryBadge: 'Themenübersicht',
+          btnEdit: '✏️ Bearbeiten',
+          keyFactsTitle: 'Themenbereiche',
+          linksSectionTitle: 'Links & PowerPoint',
+          photosSectionTitle: 'Angehängte Fotos',
+          noLinksText: 'Keine Links oder PowerPoint-Dateien hinzugefügt.',
+          openLinkText: 'Öffnen ↗',
+          linkFallbackLabel: 'Link',
+          noPhotosText: 'Keine Fotos hochgeladen.',
+          modalSummaryBadge: 'Themenblatt',
+          modalOverviewHeading: 'Themenkontext',
+          modalFactsHeading: 'Behandelte Bereiche',
+          btnSummaryModalEdit: '⚙️ Thema & Materialien bearbeiten',
+          btnClose: 'Schließen',
+          configBadge: 'Konfiguration',
+          configModalTitle: 'Thema, Links/PowerPoint, Fotos & Fakten',
+          labelTopic: 'Thema / Fach (leer lassen, damit Gemini wählt)',
+          placeholderTopic: 'Z. B. Sonnensystem, Französische Revolution, Photosynthese...',
+          labelInterval: 'Frage alle N Hindernisse',
+          everyNObstacles: (n) => `Alle ${n} Hindernisse`,
+          quickPresetsTitle: 'Fertige Schnellthemen',
+          presets: [
+            { btn: '🪐 Sonnensystem', topic: 'Sonnensystem: innere und äußere Planeten' },
+            { btn: '🏛️ Römische Republik', topic: 'Römische Republik: Ämter und Expansion' },
+            { btn: '🌿 Photosynthese', topic: 'Pflanzenzelle und Photosynthese' },
+            { btn: '🏔️ Geografie Italiens', topic: 'Flüsse und Gebirge Italiens' }
+          ],
+          linksBoxTitle: 'Weblink oder PowerPoint (.ppt / .pptx / Google Slides)',
+          placeholderLinkTitle: 'Titel (z. B. Geschichte Folien)',
+          btnAddLink: '+ Hinzufügen',
+          photosBoxTitle: 'Angehängte Fotos / Bilder',
+          placeholderPhotoCaption: 'Kurze Beschreibung des Bildinhalts',
+          labelNotes: 'Spezifische Daten / Text / Fakten (optional)',
+          placeholderNotes: 'Füge hier Daten, Definitionen oder Text für Zusammenfassung und Quiz ein...',
+          btnCancel: 'Abbrechen',
+          btnSaveConfig: '💾 Zusammenfassung erstellen & Lauf vorbereiten',
+          toastObstacleHit: 'Hindernis getroffen! -1 Leben',
+          toastSoundOn: 'Ton aktiviert.',
+          toastSoundOff: 'Ton stummgeschaltet.',
+          toastMissingUrl: 'Bitte gib zuerst einen Link oder eine PowerPoint-URL ein.',
+          toastPhotoError: (name) => `Fehler beim Laden von ${name}.`,
+          hitObstacleReason: 'Du bist gegen ein Hindernis geprallt und hast ein Leben verloren.',
+          portalCorrectTitle: (letter, bonus) => `✅ Portal ${letter} richtig! +${bonus} Punkte`,
+          portalWrongReason: (chosen, right) => `Portal ${chosen} falsch (richtig: ${right}). Keine Leben mehr.`,
+          portalWrongTitle: (chosen, right) => `❌ Portal ${chosen} falsch! Richtig: ${right} (-1 Leben)`,
+          generatingMsg: 'Gemini erstellt Zusammenfassung und Fragen zu',
+          generatingNoTopicMsg: 'Kein Thema angegeben: Gemini erstellt Zusammenfassung und Fragen...',
+          readyMsg: 'Zusammenfassung bereit zu',
+          toastDownloaded: 'Datei „runner-quiz.html“ gespeichert! Prüfe Downloads.',
+          defaultTopic: 'Sonnensystem: innere und äußere Planeten',
+          fallbackNoTopic: 'Geschichte des Buchdrucks und der beweglichen Lettern',
+          fallbackLinkPrefix: 'Inhalt aus Link:',
+          summaryOverviewTpl: (t) => `Allgemeine Übersicht zu „${t}“: beschreibt die Hauptbereiche des Themas, ohne die Quiz-Antworten vorwegzunehmen.`,
+          summaryConceptPrefix: 'Bereich'
+        }
+      };
+
+      function getLangDict() {
+        return I18N[state.lang] || I18N.it;
+      }
+
+      function applyLanguageUI() {
+        const dict = getLangDict();
+        document.documentElement.lang = state.lang;
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (key && typeof dict[key] === 'string') {
+            el.textContent = dict[key];
+          }
+        });
+
+        document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-title');
+          if (key && typeof dict[key] === 'string') {
+            el.title = dict[key];
+          }
+        });
+
+        updateFullscreenButton();
+
+        const headerSubtitle = document.getElementById('headerSubtitle');
+        if (headerSubtitle) headerSubtitle.innerHTML = dict.headerSubtitle;
+
+        const controlsHint = document.getElementById('controlsHint');
+        if (controlsHint) controlsHint.innerHTML = dict.controlsHint;
+
+        if (inputTopic) inputTopic.placeholder = dict.placeholderTopic;
+        if (inputLinkTitle) inputLinkTitle.placeholder = dict.placeholderLinkTitle;
+        if (inputPhotoCaption) inputPhotoCaption.placeholder = dict.placeholderPhotoCaption;
+        if (inputNotes) inputNotes.placeholder = dict.placeholderNotes;
+
+        if (inputQuizInterval) {
+          Array.from(inputQuizInterval.options).forEach((opt) => {
+            const val = Number(opt.value) || 4;
+            opt.textContent = dict.everyNObstacles(val);
+          });
+        }
+
+        if (inputAnswerSeconds) {
+          Array.from(inputAnswerSeconds.options).forEach((opt) => {
+            const val = Number(opt.value) || 5;
+            opt.textContent = dict.nSeconds(val);
+          });
+        }
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const idx = Number(btn.getAttribute('data-preset-idx'));
+          const p = dict.presets && dict.presets[idx];
+          if (p) {
+            btn.textContent = p.btn;
+            btn.setAttribute('data-preset', p.topic);
+          }
+        });
+
+        updateHUD();
+        renderSummary();
+        syncOverlays();
+      }
+
+      class SoundEngine {
+        constructor() {
+          this.enabled = true;
+          this.ctx = null;
+        }
+        ensureCtx() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+        tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+          const ctx = this.ensureCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+        lane() { this.tone(420, 0.07, 'triangle', 0.05); }
+        jump() { this.tone(320, 0.09, 'sine', 0.07); this.tone(520, 0.11, 'sine', 0.06, 0.05); }
+        slide() { this.tone(240, 0.1, 'triangle', 0.06); }
+        hit() { this.tone(150, 0.22, 'sawtooth', 0.1); this.tone(110, 0.24, 'sawtooth', 0.09, 0.07); }
+        correct() { this.tone(523.25, 0.11, 'triangle', 0.08); this.tone(659.25, 0.15, 'triangle', 0.08, 0.09); }
+        wrong() { this.tone(220, 0.16, 'sawtooth', 0.08); this.tone(175, 0.22, 'sawtooth', 0.08, 0.11); }
+      }
+
+      class FactualEngine {
+        constructor() {
+          this.apiKey = '';
+          this.model = 'gemini-2.5-flash';
+          this.endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+          this.presets = {
+            'Sistema Solare: pianeti interni ed esterni': {
+              overview: 'Il Sistema Solare comprende due grandi gruppi di pianeti separati dalla fascia degli asteroidi: quelli interni rocciosi, più vicini al Sole, e quelli esterni giganti, più lontani e dotati di sistemi di anelli e numerose lune.',
+              topics: [
+                'Distinzione tra pianeti rocciosi interni e pianeti giganti esterni',
+                'Distanza dal Sole e dimensioni relative dei pianeti',
+                'Sistemi di anelli planetari e giganti dei ghiacci',
+                'Ruolo della fascia degli asteroidi nel Sistema Solare'
+              ],
+              facts: [
+                { label: 'Pianeti interni rocciosi', value: 'Mercurio, Venere, Terra, Marte', distractors: ['Giove, Saturno, Urano, Nettuno', 'Saturno, Urano, Nettuno, Plutone'], q: 'Quali sono i 4 pianeti interni rocciosi?' },
+                { label: 'Gigante gassoso più grande', value: 'Giove', distractors: ['Mercurio', 'Marte'], q: 'Qual è il pianeta gigante più grande?' },
+                { label: 'Anelli principali', value: 'Saturno', distractors: ['Venere', 'Urano'], q: 'Quale gigante è celebre per gli anelli estesi?' },
+                { label: 'Giganti dei ghiacci esterni', value: 'Urano e Nettuno', distractors: ['Mercurio e Venere', 'Terra e Marte'], q: 'Quali sono i due pianeti esterni ghiacciati?' },
+                { label: 'Pianeta più vicino al Sole', value: 'Mercurio', distractors: ['Marte', 'Nettuno'], q: 'Quale pianeta roccioso orbita più vicino al Sole?' },
+                { label: 'Confine tra interni ed esterni', value: 'Fascia degli asteroidi', distractors: ['Nube di Oort', 'Anelli di Saturno'], q: 'Cosa separa i pianeti interni dai giganti esterni?' }
+              ]
+            },
+            'Repubblica Romana: magistrature ed espansione': {
+              overview: 'Dopo la fine della monarchia, la Repubblica Romana organizzò il potere attraverso cariche elettive temporanee, assemblee cittadine e il Senato, avviando una lunga espansione militare nella penisola e nel Mediterraneo.',
+              topics: [
+                'Passaggio dalla monarchia all’ordinamento repubblicano',
+                'Ruolo delle magistrature annuali e del Senato',
+                'Conflitti per il controllo delle rotte mediterranee',
+                'Fasi dell’espansione territoriale di Roma'
+              ],
+              facts: [
+                { label: 'Magistratura suprema annuale', value: 'Due consoli', distractors: ['Un solo re a vita', 'Dodici tribuni militari'], q: 'Chi guidava il potere esecutivo annuale?' },
+                { label: 'Assemblea di anziani ed ex magistrati', value: 'Il Senato', distractors: ['I comizi curiati', 'Il collegio degli edili'], q: 'Quale organo riuniva ex magistrati e patrizi?' },
+                { label: 'Conflitti per il Mediterraneo', value: 'Guerre puniche contro Cartagine', distractors: ['Guerre sannitiche contro Atene', 'Guerre persiane contro Sparta'], q: 'Quali guerre decisero il dominio su Cartagine?' },
+                { label: 'Inizio convenzionale della Repubblica', value: '509 a.C.', distractors: ['753 a.C.', '476 d.C.'], q: 'In quale anno si data l’inizio della Repubblica?' },
+                { label: 'Durata della carica consolare', value: 'Un anno', distractors: ['Cinque anni', 'A vita'], q: 'Quanto durava in carica ciascun console?' },
+                { label: 'Mare controllato dopo le guerre puniche', value: 'Mar Mediterraneo', distractors: ['Mar Baltico', 'Mar Caspio'], q: 'Quale mare passò sotto il controllo di Roma?' }
+              ]
+            },
+            'Cellula vegetale e fotosintesi': {
+              overview: 'La cellula vegetale si distingue per strutture specializzate nel sostegno e nella trasformazione dell’energia luminosa in energia chimica, regolando gli scambi gassosi con l’ambiente.',
+              topics: [
+                'Organuli coinvolti nella cattura della luce solare',
+                'Sostanze assorbite e sostanze sintetizzate durante il processo',
+                'Strutture di protezione e sostegno della cellula vegetale',
+                'Scambi gassosi tra pianta e atmosfera'
+              ],
+              facts: [
+                { label: 'Sede della fotosintesi', value: 'Cloroplasti con clorofilla', distractors: ['Ribosomi liberi', 'Lisosomi cellulari'], q: 'Dove avviene la fotosintesi nella cellula?' },
+                { label: 'Reagenti principali', value: 'Acqua, CO2 e luce', distractors: ['Glucosio e ossigeno', 'Azoto e metano'], q: 'Quali elementi alimentano la fotosintesi?' },
+                { label: 'Prodotti della fotosintesi', value: 'Glucosio e ossigeno', distractors: ['Amido e anidride carbonica', 'Acqua e ammoniaca'], q: 'Cosa produce la fotosintesi clorofilliana?' },
+                { label: 'Rivestimento esterno rigido', value: 'Parete di cellulosa', distractors: ['Capside proteico', 'Guaina mielinica'], q: 'Quale struttura rigida riveste la cellula vegetale?' },
+                { label: 'Pigmento che cattura la luce', value: 'Clorofilla', distractors: ['Emoglobina', 'Melanina'], q: 'Quale pigmento assorbe l’energia luminosa?' },
+                { label: 'Gas liberato nell’atmosfera', value: 'Ossigeno', distractors: ['Anidride carbonica', 'Azoto'], q: 'Quale gas viene rilasciato dalla fotosintesi?' }
+              ]
+            },
+            "Fiumi e rilievi d'Italia": {
+              overview: 'Il territorio italiano è caratterizzato da grandi catene montuose a nord e lungo la penisola, da ampie pianure alluvionali e da corsi d’acqua che sfociano nei diversi bacini del Mediterraneo.',
+              topics: [
+                'Principali catene montuose settentrionali e peninsulari',
+                'Corsi d’acqua più estesi e bacini di sfocio',
+                'Grandi pianure alluvionali del territorio italiano',
+                'Fiumi che attraversano le principali città storiche'
+              ],
+              facts: [
+                { label: 'Fiume più lungo d’Italia', value: 'Il Po', distractors: ['Il Tevere', "L'Adige"], q: "Qual è il fiume più lungo d'Italia?" },
+                { label: 'Catena a nord della Pianura Padana', value: 'Le Alpi', distractors: ['Gli Appennini', 'I Monti Sibillini'], q: 'Quale catena montuosa delimita a nord la Pianura Padana?' },
+                { label: 'Dorsale montuosa della penisola', value: 'Gli Appennini', distractors: ['Le Alpi Marittime', 'I Monti Iblei'], q: 'Quale catena percorre la penisola italiana?' },
+                { label: 'Fiume che bagna Roma', value: 'Il Tevere', distractors: ["L'Arno", 'Il Piave'], q: 'Quale fiume attraversa Roma verso il Tirreno?' },
+                { label: 'Grande pianura attraversata dal Po', value: 'Pianura Padana', distractors: ['Tavoliere delle Puglie', 'Piana di Catania'], q: 'Quale pianura è attraversata dal fiume Po?' },
+                { label: 'Mare in cui sfocia il Tevere', value: 'Mar Tirreno', distractors: ['Mar Adriatico', 'Mar Ionio'], q: 'In quale mare sfocia il fiume Tevere?' }
+              ]
+            }
+          };
+        }
+
+        clip(text, maxLen = 28) {
+          const clean = String(text || '').replace(/\s+/g, ' ').trim();
+          if (clean.length <= maxLen) return clean;
+          const sub = clean.slice(0, maxLen - 1);
+          const sp = sub.lastIndexOf(' ');
+          return (sp > 10 ? sub.slice(0, sp) : sub) + '…';
+        }
+
+        splitFacts(rawText) {
+          return String(rawText || '')
+            .split(/[\n.;!?]+/)
+            .map((s) => s.replace(/\s+/g, ' ').trim())
+            .filter((s) => s.length >= 4);
+        }
+
+        pickTokens(text) {
+          const stop = new Set([
+            'il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'uno', 'una', 'di', 'a', 'da', 'in', 'con',
+            'su', 'per', 'tra', 'fra', 'e', 'o', 'ma', 'che', 'chi', 'cui', 'non', 'più', 'anche',
+            'come', 'sono', 'essere', 'stato', 'stata', 'hanno', 'ha', 'del', 'della', 'delle',
+            'dei', 'degli', 'nel', 'nella', 'nelle', 'nei', 'negli', 'sul', 'sulla', 'sulle', 'al',
+            'alla', 'alle', 'ai', 'agli', 'dal', 'dalla', 'dalle', 'dai', 'dagli', 'questo', 'questa',
+            'questi', 'queste', 'quello', 'quella', 'quelli', 'quelle', 'loro', 'suo', 'sua'
+          ]);
+          const tokens = String(text || '')
+            .replace(/[^a-zA-ZàèéìòùÀÈÉÌÒÙ0-9\s'-]/g, ' ')
+            .split(/\s+/)
+            .map((t) => t.trim())
+            .filter((t) => (t.length >= 4 && !stop.has(t.toLowerCase())) || /^\d{1,4}$/.test(t));
+
+          tokens.sort((a, b) => {
+            const sa = (/[A-ZÀÈÉÌÒÙ]/.test(a[0]) ? 2 : 0) + (/^\d+$/.test(a) ? 2 : 0) + a.length * 0.2;
+            const sb = (/[A-ZÀÈÉÌÒÙ]/.test(b[0]) ? 2 : 0) + (/^\d+$/.test(b) ? 2 : 0) + b.length * 0.2;
+            return sb - sa;
+          });
+
+          const out = [];
+          const seen = new Set();
+          for (const t of tokens) {
+            const k = t.toLowerCase();
+            if (!seen.has(k)) {
+              seen.add(k);
+              out.push(t);
+            }
+          }
+          return out;
+        }
+
+        makeQuestion(qPrompt, rightAns, wrongA, wrongB, note) {
+          const ans0 = this.clip(rightAns, 24);
+          const ans1 = this.clip(wrongA || 'Opzione non indicata', 24);
+          const ans2 = this.clip(wrongB || 'Altra voce del tema', 24);
+
+          const correctLane = Math.floor(Math.random() * 3);
+          const options = ['', '', ''];
+          options[correctLane] = ans0;
+          const others = [0, 1, 2].filter((i) => i !== correctLane);
+          if (Math.random() < 0.5) {
+            options[others[0]] = ans1;
+            options[others[1]] = ans2;
+          } else {
+            options[others[0]] = ans2;
+            options[others[1]] = ans1;
+          }
+
+          return {
+            q: this.clip(qPrompt, 58),
+            options,
+            correct: correctLane,
+            explanation: this.clip(note, 96)
+          };
+        }
+
+        findMatchingPreset(cleanTopic) {
+          const lower = cleanTopic.toLowerCase();
+          const keys = Object.keys(this.presets);
+
+          const exact = keys.find((k) => k.toLowerCase() === lower);
+          if (exact) return this.presets[exact];
+
+          if (/(sistema solare|pianet|mercurio|venere|giove|saturno|urano|nettuno|marte)/i.test(lower)) {
+            return this.presets['Sistema Solare: pianeti interni ed esterni'];
+          }
+          if (/(repubblica romana|consol|senat|punic|cartagin|509\s*a\.?c)/i.test(lower)) {
+            return this.presets['Repubblica Romana: magistrature ed espansione'];
+          }
+          if (/(fotosintesi|cloroplast|clorofill|cellula vegetale|glucosio)/i.test(lower)) {
+            return this.presets['Cellula vegetale e fotosintesi'];
+          }
+          if (/(fium|riliev|alpi|appennin|po\b|tevere|pianura padana)/i.test(lower)) {
+            return this.presets["Fiumi e rilievi d'Italia"];
+          }
+          return null;
+        }
+
+        buildPack({ topic, links, photos, photoCaption, notes }) {
+          const dict = getLangDict();
+          const cleanTopic = (topic || '').trim() || dict.defaultTopic;
+          const matchedPreset = this.findMatchingPreset(cleanTopic);
+
+          let overview = '';
+          const factLines = [];
+          const rawFacts = [];
+
+          if (matchedPreset) {
+            overview = matchedPreset.overview;
+            (matchedPreset.topics || []).forEach((tLine) => factLines.push(tLine));
+            matchedPreset.facts.forEach((f) => rawFacts.push(f));
+          } else {
+            const noteItems = this.splitFacts(notes);
+            const tokens = this.pickTokens(`${cleanTopic} ${notes || ''} ${photoCaption || ''}`);
+            const t1 = tokens[0] || this.clip(cleanTopic, 22);
+            const t2 = tokens[1] || this.clip(cleanTopic, 22);
+
+            overview = dict.summaryOverviewTpl(this.clip(cleanTopic, 42));
+
+            if (noteItems.length > 0) {
+              noteItems.slice(0, 4).forEach((seg, idx) => {
+                const segTok = this.pickTokens(seg);
+                const val = segTok[0] ? this.clip(segTok[0], 24) : this.clip(seg, 24);
+                const otherVals = noteItems
+                  .filter((_, j) => j !== idx)
+                  .map((s) => this.clip(this.pickTokens(s)[0] || s, 24));
+                const d1 = otherVals[0] || this.clip(t1, 24);
+                const d2 = otherVals[1] || this.clip(t2, 24);
+
+                factLines.push(`${dict.summaryConceptPrefix} ${idx + 1}: ${this.clip(cleanTopic, 48)}`);
+                rawFacts.push({
+                  label: `${dict.summaryConceptPrefix} ${idx + 1}`,
+                  value: val,
+                  distractors: [d1, d2],
+                  q: `Quale dato concreto emerge da: "${this.clip(seg, 28)}"?`
+                });
+              });
+            } else {
+              const fallbackVal = t1 !== cleanTopic ? this.clip(t1, 24) : this.clip(cleanTopic, 24);
+              const altA = t2 && t2 !== fallbackVal ? this.clip(t2, 24) : 'Dato non specificato';
+              const altB = 'Altro dato non indicato';
+
+              factLines.push(`${dict.summaryConceptPrefix}: ${this.clip(cleanTopic, 64)}`);
+              rawFacts.push({
+                label: dict.summaryConceptPrefix,
+                value: fallbackVal,
+                distractors: [altA, altB],
+                q: `Quale elemento concreto è indicato per ${this.clip(cleanTopic, 26)}?`
+              });
+            }
+          }
+
+          if (matchedPreset && notes && notes.trim()) {
+            const noteItems = this.splitFacts(notes);
+            noteItems.slice(0, 2).forEach((seg, idx) => {
+              const segTok = this.pickTokens(seg);
+              const val = segTok[0] ? this.clip(segTok[0], 24) : this.clip(seg, 24);
+              const presetPool = matchedPreset.facts.map((x) => this.clip(x.value, 24));
+              rawFacts.push({
+                label: `${dict.summaryConceptPrefix} ${idx + 1}`,
+                value: val,
+                distractors: [presetPool[0] || this.clip(cleanTopic, 24), presetPool[1] || 'Altro dato del tema'],
+                q: `Quale dato concreto è indicato per "${this.clip(seg, 26)}"?`
+              });
+            });
+          }
+
+          const cap = (photoCaption || '').trim();
+          if (cap) {
+            const capTokens = this.pickTokens(cap);
+            const val = capTokens[0] ? this.clip(capTokens[0], 24) : this.clip(cap, 24);
+            const pool = rawFacts.map((x) => this.clip(x.value, 24)).filter((v) => v !== val);
+            rawFacts.push({
+              label: 'Elemento raffigurato',
+              value: val,
+              distractors: [pool[0] || this.clip(cleanTopic, 24), pool[1] || 'Dato non presente'],
+              q: 'Quale elemento concreto è raffigurato sul tema?'
+            });
+          }
+
+          const questions = rawFacts.map((f) => {
+            const pool = rawFacts.map((x) => this.clip(x.value, 24)).filter((v) => v !== this.clip(f.value, 24));
+            const rawD1 = (f.distractors && f.distractors[0]) || pool[0] || this.clip(cleanTopic, 24);
+            const rawD2 = (f.distractors && f.distractors[1]) || pool[1] || this.clip(cleanTopic, 24);
+            const d1 = rawD1 !== this.clip(f.value, 24) ? rawD1 : (pool[0] || 'Altro dato del tema');
+            const d2 = rawD2 !== this.clip(f.value, 24) && rawD2 !== d1 ? rawD2 : (pool[1] || 'Voce del tema');
+            return this.makeQuestion(f.q, f.value, d1, d2, `${f.label}: ${f.value}`);
+          });
+
+          return {
+            topic: this.clip(cleanTopic, 44),
+            overview: this.clip(overview, 210),
+            facts: factLines.slice(0, 6),
+            questions
+          };
+        }
+
+        async fetchWithBackoff(payload, maxRetries = 2) {
+          let delayMs = 900;
+          for (let attempt = 0; attempt <= maxRetries; attempt++) {
+            try {
+              const keyToUse = this.apiKey || state.config.apiKey || '';
+              if (!keyToUse) {
+                throw new Error('API key mancante');
+              }
+              const url = `${this.endpoint}?key=${encodeURIComponent(keyToUse)}`;
+              const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              });
+              if (res.status === 429 || res.status >= 500) {
+                if (attempt < maxRetries) {
+                  await new Promise((r) => setTimeout(r, delayMs));
+                  delayMs *= 2;
+                  continue;
+                }
+              }
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              return await res.json();
+            } catch (err) {
+              if (attempt >= maxRetries) throw err;
+              await new Promise((r) => setTimeout(r, delayMs));
+              delayMs *= 2;
+            }
+          }
+          throw new Error('Retry esauriti');
+        }
+
+        async buildPackWithGeminiIfNoTopic(cfg) {
+          const explicitTopic = (cfg.topic || '').trim();
+          const hasMaterials = Boolean(
+            (cfg.links && cfg.links.length > 0) ||
+            (cfg.photos && cfg.photos.length > 0) ||
+            (cfg.photoCaption && cfg.photoCaption.trim()) ||
+            (cfg.notes && cfg.notes.trim())
+          );
+
+          const activeLang = (cfg.lang || 'it').toLowerCase();
+          if (activeLang === 'it' && explicitTopic && !hasMaterials && this.findMatchingPreset(explicitTopic)) {
+            return this.buildPack(cfg);
+          }
+
+          if (!cfg.apiKey && !this.apiKey) {
+            return this.buildPack(cfg);
+          }
+
+          const targetLangName = (I18N[activeLang] || I18N.it).langName;
+          const linkText = (cfg.links || []).map((l) => `${l.title || 'Link'}: ${l.url}`).join(' | ');
+          const photoText = (cfg.photos || []).map((p) => p.name).join(', ');
+
+          const systemInstruction = [
+            `Rispondi esclusivamente in ${targetLangName}.`,
+            'Prepara una panoramica introduttiva e 8 domande a 3 opzioni (A, B, C) su un argomento specifico.',
+            'NON scrivere mai le risposte esatte delle domande in overview o facts.'
+          ].join(' ');
+
+          const userPrompt = explicitTopic
+            ? `Argomento: "${explicitTopic}". Dati: ${cfg.notes || 'nessuno'}. Link: ${linkText || 'nessuno'}. Foto: ${cfg.photoCaption || 'nessuna'}.`
+            : `Ricava un argomento dai materiali: Link ${linkText || 'nessuno'}, Foto ${photoText || 'nessuna'}, Note ${cfg.notes || 'nessuno'}.`;
+
+          const parts = [{ text: userPrompt }];
+          const firstPhoto = (cfg.photos || []).find((p) => p && typeof p.dataUrl === 'string' && p.dataUrl.startsWith('data:image/'));
+          if (firstPhoto) {
+            const match = firstPhoto.dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+            if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+          }
+
+          const payload = {
+            contents: [{ role: 'user', parts }],
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            generationConfig: {
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  topic: { type: 'STRING' },
+                  overview: { type: 'STRING' },
+                  facts: { type: 'ARRAY', items: { type: 'STRING' } },
+                  questions: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        q: { type: 'STRING' },
+                        optionA: { type: 'STRING' },
+                        optionB: { type: 'STRING' },
+                        optionC: { type: 'STRING' },
+                        correctIndex: { type: 'INTEGER' },
+                        explanation: { type: 'STRING' }
+                      },
+                      required: ['q', 'optionA', 'optionB', 'optionC', 'correctIndex', 'explanation']
+                    }
+                  }
+                },
+                required: ['topic', 'overview', 'facts', 'questions']
+              }
+            }
+          };
+
+          try {
+            const data = await this.fetchWithBackoff(payload, 1);
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('Risposta vuota');
+            const parsed = JSON.parse(rawText);
+
+            const topicTitle = this.clip(explicitTopic || parsed.topic || 'Argomento', 44);
+            const builtQuestions = [];
+            const answerTokens = [];
+
+            if (Array.isArray(parsed.questions)) {
+              for (const item of parsed.questions) {
+                if (!item || !item.q) continue;
+                const rawOpts = [
+                  this.clip(item.optionA || 'Opzione A', 24),
+                  this.clip(item.optionB || 'Opzione B', 24),
+                  this.clip(item.optionC || 'Opzione C', 24)
+                ];
+                const rawCorr = [0, 1, 2].includes(Number(item.correctIndex)) ? Number(item.correctIndex) : 0;
+                const rightVal = rawOpts[rawCorr];
+                if (rightVal && rightVal.length >= 3) answerTokens.push(rightVal.toLowerCase());
+                const wrongVals = rawOpts.filter((_, idx) => idx !== rawCorr);
+                const newCorr = Math.floor(Math.random() * 3);
+                const shuffledOpts = ['', '', ''];
+                shuffledOpts[newCorr] = rightVal;
+                const freeLanes = [0, 1, 2].filter((idx) => idx !== newCorr);
+                shuffledOpts[freeLanes[0]] = wrongVals[0] || 'Altra opzione';
+                shuffledOpts[freeLanes[1]] = wrongVals[1] || 'Dato diverso';
+
+                builtQuestions.push({
+                  q: this.clip(item.q, 58),
+                  options: shuffledOpts,
+                  correct: newCorr,
+                  explanation: this.clip(item.explanation || rightVal, 96)
+                });
+              }
+            }
+
+            const containsSpoiler = (txt) => {
+              const low = String(txt || '').toLowerCase();
+              return answerTokens.some((ans) => ans.length >= 4 && low.includes(ans));
+            };
+
+            const dict = getLangDict();
+            const overviewText = this.clip(parsed.overview || '', 210);
+            const safeOverview = (!overviewText || containsSpoiler(overviewText))
+              ? dict.summaryOverviewTpl(topicTitle)
+              : overviewText;
+
+            const rawFactsList = Array.isArray(parsed.facts)
+              ? parsed.facts.map((x) => this.clip(String(x), 78)).filter((x) => x && !containsSpoiler(x))
+              : [];
+
+            if (!builtQuestions.length) throw new Error('Domande mancanti');
+
+            return {
+              topic: topicTitle,
+              overview: safeOverview,
+              facts: rawFactsList.length ? rawFactsList.slice(0, 6) : [`${dict.summaryConceptPrefix}: ${topicTitle}`],
+              questions: builtQuestions
+            };
+          } catch (_) {
+            const dict = getLangDict();
+            const inferredTopic = explicitTopic || (linkText ? `${dict.fallbackLinkPrefix} ${this.clip(linkText, 24)}` : (cfg.photoCaption ? this.clip(cfg.photoCaption, 36) : dict.fallbackNoTopic));
+            return this.buildPack({ ...cfg, topic: inferredTopic });
+          }
+        }
+      }
+
+      const canvas = document.getElementById('gameCanvas');
+      const canvasShell = document.getElementById('canvasShell');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const fullscreenIcon = document.getElementById('fullscreenIcon');
+      const fullscreenLabel = document.getElementById('fullscreenLabel');
+      const ctx = canvas.getContext('2d');
+
+      const statusToast = document.getElementById('statusToast');
+      const statusToastText = document.getElementById('statusToastText');
+      const livesContainer = document.getElementById('livesContainer');
+      const hudScore = document.getElementById('hudScore');
+      const hudObstacles = document.getElementById('hudObstacles');
+      const hudNextQuiz = document.getElementById('hudNextQuiz');
+      const hudCombo = document.getElementById('hudCombo');
+      const hudTopicBadge = document.getElementById('hudTopicBadge');
+      const headerLivesBadge = document.getElementById('headerLivesBadge');
+      const startSubtitle = document.getElementById('startSubtitle');
+      const overlayTopicTitle = document.getElementById('overlayTopicTitle');
+      const overlayMaterialsInfo = document.getElementById('overlayMaterialsInfo');
+
+      const centerQuizOverlay = document.getElementById('centerQuizOverlay');
+      const centerQuizQuestion = document.getElementById('centerQuizQuestion');
+      const centerQuizOptA = document.getElementById('centerQuizOptA');
+      const centerQuizOptB = document.getElementById('centerQuizOptB');
+      const centerQuizOptC = document.getElementById('centerQuizOptC');
+      const centerQuizDistance = document.getElementById('centerQuizDistance');
+
+      const quizOutcomeBanner = document.getElementById('quizOutcomeBanner');
+      const quizOutcomeCard = document.getElementById('quizOutcomeCard');
+      const quizOutcomeTitle = document.getElementById('quizOutcomeTitle');
+      const quizOutcomeDetail = document.getElementById('quizOutcomeDetail');
+
+      const startOverlay = document.getElementById('startOverlay');
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const pauseText = document.getElementById('pauseText');
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+      const gameOverReason = document.getElementById('gameOverReason');
+      const goScore = document.getElementById('goScore');
+      const goObstacles = document.getElementById('goObstacles');
+      const goCorrectQuiz = document.getElementById('goCorrectQuiz');
+      const goWrongQuiz = document.getElementById('goWrongQuiz');
+
+      const summaryTopicHeading = document.getElementById('summaryTopicHeading');
+      const summaryOverviewBox = document.getElementById('summaryOverviewBox');
+      const summaryFactsList = document.getElementById('summaryFactsList');
+      const summaryLinksList = document.getElementById('summaryLinksList');
+      const summaryPhotosGrid = document.getElementById('summaryPhotosGrid');
+
+      const summaryModal = document.getElementById('summaryModal');
+      const modalSummaryTitle = document.getElementById('modalSummaryTitle');
+      const modalSummaryBody = document.getElementById('modalSummaryBody');
+
+      const configModal = document.getElementById('configModal');
+      const configForm = document.getElementById('configForm');
+      const inputTopic = document.getElementById('inputTopic');
+      const inputQuizInterval = document.getElementById('inputQuizInterval');
+      const inputAnswerSeconds = document.getElementById('inputAnswerSeconds');
+      const inputApiKey = document.getElementById('inputApiKey');
+      const inputLinkTitle = document.getElementById('inputLinkTitle');
+      const inputLinkUrl = document.getElementById('inputLinkUrl');
+      const configLinksList = document.getElementById('configLinksList');
+      const inputPhotos = document.getElementById('inputPhotos');
+      const inputPhotoCaption = document.getElementById('inputPhotoCaption');
+      const configPhotosPreview = document.getElementById('configPhotosPreview');
+      const inputNotes = document.getElementById('inputNotes');
+
+      const sound = new SoundEngine();
+      const factualEngine = new FactualEngine();
+
+      const state = {
+        lang: 'it',
+        mode: 'start',
+        maxLives: 5,
+        lives: 5,
+        score: 0,
+        obstaclesCleared: 0,
+        lastQuizAt: 0,
+        combo: 0,
+        correctQuiz: 0,
+        wrongQuiz: 0,
+        speed: 330,
+        stripeScroll: 0,
+        invulnTimer: 0,
+        quizCursor: 0,
+        quizOrder: [],
+        activeQuiz: null,
+        outcomeTimer: 0,
+        spawnTimer: 1.05,
+        obstacles: [],
+        sparks: [],
+        pack: null,
+        player: {
+          lane: 1,
+          targetLane: 1,
+          laneNorm: 0.5,
+          yJump: 0,
+          vy: 0,
+          jumping: false,
+          sliding: false,
+          slideTimer: 0,
+          stride: 0
+        },
+        config: {
+          topic: 'Sistema Solare: pianeti interni ed esterni',
+          quizInterval: 4,
+          answerSeconds: 5,
+          apiKey: '',
+          links: [],
+          photos: [],
+          photoCaption: '',
+          notes: ''
+        }
+      };
+
+      let draftLinks = [];
+      let draftPhotos = [];
+      let resumeAfterModal = false;
+      let toastTimeout = null;
+      let canvasViewW = 760;
+      let canvasViewH = 380;
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeHttpUrl(rawUrl) {
+        const trimmed = String(rawUrl || '').trim();
+        if (!trimmed) return null;
+        try {
+          const parsed = new URL(trimmed);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return parsed.href;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function showToast(message, borderClass = 'border-l-amber-600') {
+        if (!statusToast || !statusToastText) return;
+        statusToast.className = `light-card border-l-4 ${borderClass} rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-2`;
+        statusToastText.textContent = message;
+        statusToast.classList.remove('hidden');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(hideToast, 4200);
+      }
+
+      function hideToast() {
+        if (!statusToast) return;
+        statusToast.classList.add('hidden');
+        if (toastTimeout) {
+          clearTimeout(toastTimeout);
+          toastTimeout = null;
+        }
+      }
+
+      function renderLives() {
+        if (!livesContainer) return;
+        livesContainer.innerHTML = '';
+        for (let i = 0; i < state.maxLives; i++) {
+          const span = document.createElement('span');
+          span.textContent = i < state.lives ? '❤️' : '🤍';
+          span.className = i < state.lives ? 'scale-100' : 'opacity-50 scale-90';
+          livesContainer.appendChild(span);
+        }
+      }
+
+      function syncStartTimeButtons() {
+        const sec = Number(state.config.answerSeconds) || 5;
+        document.querySelectorAll('.time-choice-btn').forEach((btn) => {
+          const btnSec = Number(btn.getAttribute('data-time'));
+          btn.className = btnSec === sec
+            ? 'time-choice-btn py-1.5 rounded-lg border border-amber-700 bg-amber-600 text-white text-xs font-black shadow-xs cursor-pointer'
+            : 'time-choice-btn py-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-amber-950 text-xs font-extrabold cursor-pointer';
+        });
+      }
+
+      function updateHUD() {
+        const dict = getLangDict();
+        renderLives();
+        syncStartTimeButtons();
+        hudScore.textContent = Math.floor(state.score).toLocaleString(state.lang);
+        hudObstacles.textContent = state.obstaclesCleared;
+        const interval = state.config.quizInterval;
+        const answerSec = Number(state.config.answerSeconds) || 5;
+        const rem = Math.max(1, interval - (state.obstaclesCleared - state.lastQuizAt));
+        hudNextQuiz.textContent = rem;
+        hudCombo.textContent = state.combo;
+
+        const topicName = state.pack ? state.pack.topic : (state.config.topic || dict.defaultTopic);
+        hudTopicBadge.textContent = topicName;
+        if (headerLivesBadge) headerLivesBadge.textContent = dict.headerLivesBadge(interval, answerSec);
+        if (startSubtitle) startSubtitle.innerHTML = dict.startSubtitle(interval);
+        overlayTopicTitle.textContent = topicName;
+        overlayMaterialsInfo.textContent = dict.materialsInfo(state.config.links.length, state.config.photos.length);
+      }
+
+      function renderSummary() {
+        const pack = state.pack;
+        const dict = getLangDict();
+        if (!pack) return;
+
+        summaryTopicHeading.textContent = pack.topic;
+        summaryOverviewBox.textContent = pack.overview;
+
+        summaryFactsList.innerHTML = '';
+        pack.facts.forEach((line, idx) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-2.5 bg-slate-50 rounded-xl p-2.5 border border-slate-200';
+          li.innerHTML = `
+            <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+            <span>${escapeHtml(line)}</span>
+          `;
+          summaryFactsList.appendChild(li);
+        });
+
+        summaryLinksList.innerHTML = '';
+        if (state.config.links.length === 0) {
+          summaryLinksList.innerHTML = `<div class="text-slate-500 italic">${escapeHtml(dict.noLinksText)}</div>`;
+        } else {
+          state.config.links.forEach((item) => {
+            const isPpt = /ppt|pptx|slides|slide|presentaz/i.test(`${item.title || ''} ${item.url || ''}`);
+            const href = safeHttpUrl(item.url);
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200';
+            row.innerHTML = `
+              <span class="truncate font-semibold text-slate-800">${isPpt ? '📊' : '🔗'} ${escapeHtml(item.title || item.url)}</span>
+              ${href ? `<a href="${href}" target="_blank" rel="noopener noreferrer" class="text-blue-700 hover:underline font-bold shrink-0">${escapeHtml(dict.openLinkText)}</a>` : `<span class="text-slate-500 shrink-0">${escapeHtml(dict.linkFallbackLabel)}</span>`}
+            `;
+            summaryLinksList.appendChild(row);
+          });
+        }
+
+        summaryPhotosGrid.innerHTML = '';
+        if (state.config.photos.length === 0) {
+          summaryPhotosGrid.innerHTML = `<div class="col-span-3 text-xs text-slate-500 italic">${escapeHtml(dict.noPhotosText)}</div>`;
+        } else {
+          state.config.photos.forEach((ph) => {
+            const box = document.createElement('div');
+            box.className = 'relative rounded-xl overflow-hidden border border-slate-300 bg-slate-100 aspect-square';
+            box.innerHTML = `
+              <img src="${ph.dataUrl}" alt="${escapeHtml(ph.name)}" class="w-full h-full object-cover" />
+              <div class="absolute bottom-0 inset-x-0 bg-slate-900/75 text-white text-[10px] px-1.5 py-0.5 truncate">${escapeHtml(ph.name)}</div>
+            `;
+            summaryPhotosGrid.appendChild(box);
+          });
+        }
+
+        modalSummaryTitle.textContent = pack.topic;
+        modalSummaryBody.innerHTML = `
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <div class="text-xs uppercase font-extrabold text-emerald-700 mb-1">${escapeHtml(dict.modalOverviewHeading)}</div>
+            <p class="font-medium text-slate-900">${escapeHtml(pack.overview)}</p>
+          </div>
+          <div>
+            <div class="text-xs uppercase font-extrabold text-slate-500 mb-2">${escapeHtml(dict.modalFactsHeading)}</div>
+            <ul class="space-y-2">
+              ${pack.facts.map((f) => `<li class="bg-slate-50 rounded-xl p-3 border border-slate-200 font-medium">• ${escapeHtml(f)}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      function syncCenterQuizHud() {
+        const dict = getLangDict();
+        if (state.mode === 'playing' && state.activeQuiz) {
+          const q = state.activeQuiz.qObj;
+          centerQuizOverlay.classList.remove('hidden');
+          centerQuizQuestion.textContent = q.q;
+          centerQuizOptA.textContent = q.options[0] || 'A';
+          centerQuizOptB.textContent = q.options[1] || 'B';
+          centerQuizOptC.textContent = q.options[2] || 'C';
+          centerQuizDistance.textContent = dict.portalsProgress(Math.max(0, state.activeQuiz.remainingSec || 0));
+        } else {
+          centerQuizOverlay.classList.add('hidden');
+        }
+      }
+
+      function showOutcomeBanner(ok, title, detail) {
+        quizOutcomeBanner.classList.remove('hidden');
+        quizOutcomeTitle.textContent = title;
+        quizOutcomeDetail.textContent = detail || '';
+        quizOutcomeCard.className = ok
+          ? 'max-w-xl w-full rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold shadow-lg border-2 border-emerald-600 bg-emerald-50 text-emerald-950'
+          : 'max-w-xl w-full rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold shadow-lg border-2 border-red-600 bg-red-50 text-red-950';
+        state.outcomeTimer = 2.3;
+      }
+
+      function hideOutcomeBanner() {
+        quizOutcomeBanner.classList.add('hidden');
+        state.outcomeTimer = 0;
+      }
+
+      function syncOverlays() {
+        const dict = getLangDict();
+        startOverlay.classList.toggle('hidden', state.mode !== 'start');
+        pauseOverlay.classList.toggle('hidden', state.mode !== 'paused');
+        gameOverOverlay.classList.toggle('hidden', state.mode !== 'gameover');
+        const isTouchDevice = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        document.body.classList.toggle('mobile-playing', state.mode === 'playing' && isTouchDevice);
+        if (btnFullscreen) {
+          btnFullscreen.classList.toggle('hidden', state.mode !== 'playing' && !isFullscreenActive());
+        }
+        updateFullscreenButton();
+        if (state.mode === 'paused') {
+          pauseIcon.textContent = '▶️';
+          pauseText.textContent = dict.btnResumeShort;
+        } else {
+          pauseIcon.textContent = '⏸️';
+          pauseText.textContent = dict.btnPause;
+        }
+        syncCenterQuizHud();
+      }
+
+      function resetRun() {
+        if (!state.pack) state.pack = factualEngine.buildPack(state.config);
+        state.lives = state.maxLives;
+        state.score = 0;
+        state.obstaclesCleared = 0;
+        state.lastQuizAt = 0;
+        state.combo = 0;
+        state.correctQuiz = 0;
+        state.wrongQuiz = 0;
+        state.speed = 330;
+        state.invulnTimer = 0;
+        state.quizCursor = 0;
+        state.quizOrder = [];
+        state.activeQuiz = null;
+        state.outcomeTimer = 0;
+
+        state.player.lane = 1;
+        state.player.targetLane = 1;
+        state.player.laneNorm = 0.5;
+        state.player.yJump = 0;
+        state.player.vy = 0;
+        state.player.jumping = false;
+        state.player.sliding = false;
+        state.player.slideTimer = 0;
+        state.player.stride = 0;
+
+        state.obstacles = [
+          { lane: 0, z: 0.72, kind: 'cone', cleared: false },
+          { lane: 2, z: 0.42, kind: 'barrier', cleared: false }
+        ];
+        state.sparks = [];
+        state.spawnTimer = 1.05;
+
+        hideOutcomeBanner();
+        updateHUD();
+        renderSummary();
+      }
+
+      function startRun() {
+        hideToast();
+        resetRun();
+        state.mode = 'playing';
+        resizeCanvas();
+        syncOverlays();
+        sound.ensureCtx();
+        if (canvas && typeof canvas.focus === 'function') {
+          try { canvas.focus({ preventScroll: true }); } catch (_) {}
+        }
+      }
+
+      function loseLife(reasonMsg, isQuizError) {
+        const dict = getLangDict();
+        state.lives = Math.max(0, state.lives - 1);
+        state.combo = 0;
+        state.invulnTimer = isQuizError ? 1.15 : 1.3;
+        sound.hit();
+        updateHUD();
+
+        if (state.lives <= 0) {
+          state.mode = 'gameover';
+          state.activeQuiz = null;
+          gameOverReason.textContent = reasonMsg || dict.goDefaultReason;
+          goScore.textContent = Math.floor(state.score).toLocaleString(state.lang);
+          goObstacles.textContent = state.obstaclesCleared;
+          goCorrectQuiz.textContent = state.correctQuiz;
+          goWrongQuiz.textContent = state.wrongQuiz;
+          syncOverlays();
+          return true;
+        }
+        return false;
+      }
+
+      function triggerQuizCheckpoint() {
+        if (state.activeQuiz) return;
+        const pack = state.pack || factualEngine.buildPack(state.config);
+        const list = pack.questions && pack.questions.length > 0
+          ? pack.questions
+          : factualEngine.buildPack({ topic: pack.topic }).questions;
+
+        if (!Array.isArray(state.quizOrder) || state.quizOrder.length !== list.length || state.quizCursor >= state.quizOrder.length) {
+          const prevLastIdx = state.quizOrder && state.quizOrder.length > 0 ? state.quizOrder[state.quizOrder.length - 1] : -1;
+          const indices = list.map((_, i) => i);
+          for (let i = indices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [indices[i], indices[j]] = [indices[j], indices[i]];
+          }
+          if (indices.length > 1 && indices[0] === prevLastIdx) [indices[0], indices[1]] = [indices[1], indices[0]];
+          state.quizOrder = indices;
+          state.quizCursor = 0;
+        }
+
+        const qObj = list[state.quizOrder[state.quizCursor]];
+        state.quizCursor += 1;
+        const durationSec = Math.max(2, Math.min(30, Number(state.config.answerSeconds) || 5));
+        state.activeQuiz = { qObj, z: 1.05, durationSec, remainingSec: durationSec, resolved: false };
+        state.spawnTimer = Math.max(state.spawnTimer, 2.0);
+        syncCenterQuizHud();
+      }
+
+      function resolveQuizAtRunner() {
+        const qz = state.activeQuiz;
+        if (!qz || qz.resolved) return;
+        qz.resolved = true;
+
+        const dict = getLangDict();
+        const chosenLane = Math.max(0, Math.min(2, Math.round(state.player.laneNorm * 2)));
+        const rightLane = Math.max(0, Math.min(2, qz.qObj.correct));
+        const letters = ['A', 'B', 'C'];
+        const isCorrect = chosenLane === rightLane;
+
+        const { x, y } = getRunnerScreenPos();
+        state.activeQuiz = null;
+        syncCenterQuizHud();
+
+        if (isCorrect) {
+          state.correctQuiz += 1;
+          state.combo += 1;
+          const bonus = 150 + (state.combo - 1) * 35;
+          state.score += bonus;
+          sound.correct();
+          spawnSparks(x, y - 28, '#16a34a');
+          updateHUD();
+          showOutcomeBanner(true, dict.portalCorrectTitle(letters[chosenLane], bonus), qz.qObj.explanation);
+        } else {
+          state.wrongQuiz += 1;
+          sound.wrong();
+          spawnSparks(x, y - 28, '#dc2626');
+          const dead = loseLife(dict.portalWrongReason(letters[chosenLane], letters[rightLane]), true);
+          if (dead) return;
+          showOutcomeBanner(false, dict.portalWrongTitle(letters[chosenLane], letters[rightLane]), qz.qObj.explanation);
+        }
+      }
+
+      function setLane(laneIndex) {
+        if (state.mode !== 'playing') return;
+        const clamped = Math.max(0, Math.min(2, laneIndex));
+        if (clamped !== state.player.targetLane) {
+          state.player.targetLane = clamped;
+          state.player.lane = clamped;
+          sound.lane();
+        }
+      }
+
+      function shiftLane(delta) {
+        if (state.mode !== 'playing') return;
+        setLane(state.player.targetLane + delta);
+      }
+
+      function jumpRunner() {
+        if (state.mode !== 'playing') return;
+        if (!state.player.jumping) {
+          state.player.jumping = true;
+          state.player.sliding = false;
+          state.player.slideTimer = 0;
+          state.player.vy = 610;
+          sound.jump();
+        }
+      }
+
+      function slideRunner() {
+        if (state.mode !== 'playing') return;
+        if (state.player.jumping) state.player.vy = Math.min(state.player.vy, -500);
+        state.player.sliding = true;
+        state.player.slideTimer = 0.62;
+        sound.slide();
+      }
+
+      function spawnObstacle() {
+        if (state.activeQuiz) return;
+        const lane = Math.floor(Math.random() * 3);
+        const r = Math.random();
+        const kind = r < 0.38 ? 'cone' : (r < 0.72 ? 'barrier' : 'overhead');
+        state.obstacles.push({ lane, z: 1.0, kind, cleared: false });
+        const factor = Math.min(1.45, state.speed / 330);
+        state.spawnTimer = (1.12 + Math.random() * 0.45) / factor;
+      }
+
+      function spawnSparks(x, y, color) {
+        for (let i = 0; i < 14; i++) {
+          const ang = (Math.PI * 2 * i) / 14 + Math.random() * 0.25;
+          const spd = 75 + Math.random() * 150;
+          state.sparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 35, life: 0.45 + Math.random() * 0.2, maxLife: 0.65, color });
+        }
+      }
+
+      function updateSimulation(dt) {
+        if (state.outcomeTimer > 0) {
+          state.outcomeTimer = Math.max(0, state.outcomeTimer - dt);
+          if (state.outcomeTimer === 0) hideOutcomeBanner();
+        }
+        if (state.mode !== 'playing') return;
+
+        state.speed = Math.min(560, state.speed + dt * 5.5);
+        state.stripeScroll = (state.stripeScroll + state.speed * dt * 0.0034) % 1;
+        state.score += dt * 16 * (state.speed / 330);
+        if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+
+        const p = state.player;
+        p.laneNorm += (p.targetLane / 2 - p.laneNorm) * Math.min(1, dt * 18);
+
+        if (p.jumping) {
+          p.yJump += p.vy * dt;
+          p.vy -= 1650 * dt;
+          if (p.yJump <= 0) {
+            p.yJump = 0;
+            p.vy = 0;
+            p.jumping = false;
+          }
+        }
+        if (p.sliding) {
+          p.slideTimer -= dt;
+          if (p.slideTimer <= 0) {
+            p.sliding = false;
+            p.slideTimer = 0;
+          }
+        }
+        if (!p.jumping && !p.sliding) p.stride += dt * (state.speed / 30);
+
+        if (state.activeQuiz) {
+          const dur = Math.max(2, state.activeQuiz.durationSec || 5);
+          state.activeQuiz.remainingSec = Math.max(0, state.activeQuiz.remainingSec - dt);
+          state.activeQuiz.z = 0.06 + 0.99 * (state.activeQuiz.remainingSec / dur);
+          syncCenterQuizHud();
+          if (state.activeQuiz.remainingSec <= 0) {
+            resolveQuizAtRunner();
+            return;
+          }
+        } else {
+          state.spawnTimer -= dt;
+          if (state.spawnTimer <= 0) spawnObstacle();
+        }
+
+        const dz = (state.speed * dt) / 680;
+        for (let i = state.obstacles.length - 1; i >= 0; i--) {
+          const obs = state.obstacles[i];
+          obs.z -= dz;
+
+          if (!obs.cleared && obs.z <= 0.15 && obs.z >= 0.02) {
+            const aligned = Math.abs(p.laneNorm - obs.lane / 2) < 0.16;
+            if (aligned && state.invulnTimer <= 0) {
+              const collided = (obs.kind === 'overhead') ? (!p.sliding && p.yJump < 72) : (p.yJump < 36);
+              if (collided) {
+                obs.cleared = true;
+                const { x, y } = getRunnerScreenPos();
+                spawnSparks(x, y - 24, '#dc2626');
+                const dead = loseLife(getLangDict().hitObstacleReason, false);
+                if (dead) return;
+                showToast(getLangDict().toastObstacleHit, 'border-l-red-600');
+              }
+            }
+          }
+
+          if (!obs.cleared && obs.z < 0.01) {
+            obs.cleared = true;
+            state.obstaclesCleared += 1;
+            state.score += 25;
+            updateHUD();
+            if (state.obstaclesCleared - state.lastQuizAt >= state.config.quizInterval) {
+              state.lastQuizAt = state.obstaclesCleared;
+              updateHUD();
+              triggerQuizCheckpoint();
+            }
+          }
+
+          if (obs.z < -0.15) state.obstacles.splice(i, 1);
+        }
+
+        for (let i = state.sparks.length - 1; i >= 0; i--) {
+          const sp = state.sparks[i];
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.vy += 380 * dt;
+          sp.life -= dt;
+          if (sp.life <= 0) state.sparks.splice(i, 1);
+        }
+
+        hudScore.textContent = Math.floor(state.score).toLocaleString(state.lang);
+      }
+
+      function resizeCanvas() {
+        const shell = canvas.parentElement;
+        const rect = shell ? shell.getBoundingClientRect() : null;
+        const w = Math.max(320, Math.floor((rect && rect.width) || canvas.clientWidth || 760));
+        const h = Math.max(310, Math.floor((rect && rect.height) || canvas.clientHeight || 380));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasViewW = w;
+        canvasViewH = h;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function getCanvasMetrics() {
+        const w = canvasViewW || 760;
+        const h = canvasViewH || 380;
+        return { w, h, horizonY: h * 0.30, bottomY: h * 0.94, topHalfW: w * 0.11, bottomHalfW: w * 0.33, centerX: w * 0.5 };
+      }
+
+      function projectPoint(laneIdx, z) {
+        const { horizonY, bottomY, topHalfW, bottomHalfW, centerX } = getCanvasMetrics();
+        const p = Math.pow(1 - Math.max(0, Math.min(1.1, z)), 1.32);
+        const y = horizonY + (bottomY - horizonY) * p;
+        const halfW = topHalfW + (bottomHalfW - topHalfW) * p;
+        return { x: centerX + (laneIdx - 1) * (halfW * 0.66), y, scale: 0.30 + p * 0.85 };
+      }
+
+      function getRunnerScreenPos() {
+        const { bottomY, bottomHalfW, centerX } = getCanvasMetrics();
+        return { x: centerX + (state.player.laneNorm * 2 - 1) * (bottomHalfW * 0.66), y: bottomY - state.player.yJump };
+      }
+
+      function roundRect(x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function drawScene() {
+        if (!canvasViewW || !canvasViewH || canvas.width === 0 || canvas.height === 0) resizeCanvas();
+        const { w, h, horizonY, bottomY, topHalfW, bottomHalfW, centerX } = getCanvasMetrics();
+        ctx.clearRect(0, 0, w, h);
+
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 8);
+        sky.addColorStop(0, '#bae6fd');
+        sky.addColorStop(0.65, '#e0f2fe');
+        sky.addColorStop(1, '#fef3c7');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, horizonY + 8);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        const cloudOffset = (state.stripeScroll * 90) % Math.max(120, w);
+        for (let i = 0; i < 4; i++) {
+          const cx = ((i * w * 0.32 + cloudOffset) % (w + 120)) - 60;
+          const cy = horizonY * (0.28 + (i % 2) * 0.22);
+          roundRect(cx, cy, 78, 18, 9);
+          ctx.fill();
+        }
+
+        for (let i = 0; i < 10; i++) {
+          const bx = (i * w) / 10;
+          const bw = w / 11;
+          const bh = 16 + ((i * 7) % 18);
+          ctx.fillStyle = i % 2 === 0 ? '#94a3b8' : '#cbd5e1';
+          ctx.fillRect(bx, horizonY - bh, bw, bh);
+        }
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, horizonY, w, h - horizonY);
+
+        ctx.beginPath();
+        ctx.moveTo(centerX - topHalfW, horizonY);
+        ctx.lineTo(centerX + topHalfW, horizonY);
+        ctx.lineTo(centerX + bottomHalfW, bottomY);
+        ctx.lineTo(centerX - bottomHalfW, bottomY);
+        ctx.closePath();
+        ctx.fillStyle = '#334155';
+        ctx.fill();
+
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(centerX - topHalfW, horizonY);
+        ctx.lineTo(centerX - bottomHalfW, bottomY);
+        ctx.moveTo(centerX + topHalfW, horizonY);
+        ctx.lineTo(centerX + bottomHalfW, bottomY);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.55)';
+        ctx.lineWidth = 2;
+        [-0.333, 0.333].forEach((m) => {
+          ctx.beginPath();
+          ctx.moveTo(centerX + topHalfW * 2 * m, horizonY);
+          ctx.lineTo(centerX + bottomHalfW * 2 * m, bottomY);
+          ctx.stroke();
+        });
+
+        for (let i = 0; i < 8; i++) {
+          const z = 1 - ((i / 8 + state.stripeScroll) % 1);
+          const l0 = projectPoint(0, z);
+          const l2 = projectPoint(2, z);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.12 + (1 - z) * 0.22})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(l0.x - 24 * l0.scale, l0.y);
+          ctx.lineTo(l2.x + 24 * l2.scale, l2.y);
+          ctx.stroke();
+        }
+
+        if (state.activeQuiz) drawQuizPortals(state.activeQuiz);
+
+        [...state.obstacles].sort((a, b) => b.z - a.z).forEach((obs) => {
+          if (obs.z < -0.05 || obs.z > 1.05) return;
+          const pt = projectPoint(obs.lane, obs.z);
+          drawObstacle(obs.kind, pt.x, pt.y, pt.scale);
+        });
+
+        drawRunner();
+
+        state.sparks.forEach((sp) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+          ctx.fillStyle = sp.color;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      function drawQuizPortals(qz) {
+        const letters = ['A', 'B', 'C'];
+        const styles = [
+          { fill: '#fee2e2', stroke: '#dc2626', badge: '#991b1b', text: '#7f1d1d' },
+          { fill: '#fef3c7', stroke: '#d97706', badge: '#92400e', text: '#78350f' },
+          { fill: '#dcfce7', stroke: '#16a34a', badge: '#166534', text: '#14532d' }
+        ];
+        const activeLane = Math.max(0, Math.min(2, Math.round(state.player.laneNorm * 2)));
+
+        for (let lane = 0; lane < 3; lane++) {
+          const pt = projectPoint(lane, qz.z);
+          const s = Math.max(0.48, pt.scale);
+          const wBox = Math.max(68, 122 * s);
+          const hBox = Math.max(40, 66 * s);
+          const xBox = pt.x - wBox / 2;
+          const yBox = pt.y - hBox - 12 * s;
+          const st = styles[lane];
+          const selected = activeLane === lane;
+          const label = factualEngine.clip(qz.qObj.options[lane] || `Opzione ${letters[lane]}`, 15);
+
+          ctx.save();
+          if (selected) {
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3 * s;
+            ctx.strokeRect(pt.x - wBox * 0.42, pt.y - 6 * s, wBox * 0.84, 6 * s);
+          }
+          ctx.fillStyle = st.fill;
+          ctx.strokeStyle = selected ? '#0f172a' : st.stroke;
+          ctx.lineWidth = (selected ? 3 : 2) * s;
+          roundRect(xBox, yBox, wBox, hBox, 10 * s);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = st.badge;
+          roundRect(xBox + 5 * s, yBox + 5 * s, 22 * s, 18 * s, 5 * s);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `900 ${Math.max(10, Math.round(12 * s))}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(letters[lane], xBox + 16 * s, yBox + 14 * s);
+
+          ctx.fillStyle = st.text;
+          ctx.font = `800 ${Math.max(9, Math.round(11 * s))}px Inter, sans-serif`;
+          ctx.fillText(label, pt.x, yBox + hBox * 0.68);
+          ctx.restore();
+        }
+      }
+
+      function drawObstacle(kind, x, y, s) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + 2, 26 * s, 7 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (kind === 'cone') {
+          const w = 34 * s, h = 42 * s;
+          ctx.fillStyle = '#ea580c';
+          ctx.strokeStyle = '#7c2d12';
+          ctx.lineWidth = 2 * s;
+          ctx.beginPath();
+          ctx.moveTo(x - w / 2, y);
+          ctx.lineTo(x - w * 0.22, y - h);
+          ctx.lineTo(x + w * 0.22, y - h);
+          ctx.lineTo(x + w / 2, y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(x - w * 0.32, y - h * 0.56, w * 0.64, h * 0.16);
+        } else if (kind === 'barrier') {
+          const w = 58 * s, h = 36 * s;
+          ctx.fillStyle = '#dc2626';
+          ctx.strokeStyle = '#7f1d1d';
+          ctx.lineWidth = 2 * s;
+          roundRect(x - w / 2, y - h, w, h, 6 * s);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(x - w * 0.32, y - h + 6 * s, w * 0.22, h - 12 * s);
+          ctx.fillRect(x + w * 0.1, y - h + 6 * s, w * 0.22, h - 12 * s);
+        } else {
+          const w = 64 * s, bottomBar = y - 28 * s, hBar = 16 * s;
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 3 * s;
+          ctx.beginPath();
+          ctx.moveTo(x - w * 0.42, y);
+          ctx.lineTo(x - w * 0.42, bottomBar);
+          ctx.moveTo(x + w * 0.42, y);
+          ctx.lineTo(x + w * 0.42, bottomBar);
+          ctx.stroke();
+          ctx.fillStyle = '#2563eb';
+          ctx.strokeStyle = '#1e3a8a';
+          ctx.lineWidth = 2 * s;
+          roundRect(x - w / 2, bottomBar - hBar, w, hBar, 5 * s);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawRunner() {
+        const { x, y } = getRunnerScreenPos();
+        const { bottomY } = getCanvasMetrics();
+        const p = state.player;
+        if (state.invulnTimer > 0 && Math.floor(state.invulnTimer * 16) % 2 === 0) return;
+
+        ctx.save();
+        const shScale = Math.max(0.45, 1 - p.yJump / 180);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(x, bottomY + 3, 22 * shScale, 6.5 * shScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(x, y);
+        if (p.sliding) {
+          ctx.fillStyle = '#0284c7';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          roundRect(-22, -20, 34, 15, 7);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.arc(16, -15, 9.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          const legSwing = Math.sin(p.stride) * 10;
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-4, -22);
+          ctx.lineTo(-4 + legSwing, -4);
+          ctx.moveTo(4, -22);
+          ctx.lineTo(4 - legSwing, -4);
+          ctx.stroke();
+
+          ctx.fillStyle = '#0284c7';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          roundRect(-13, -44, 26, 23, 7);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(-12, -38);
+          ctx.lineTo(-18, -26 - legSwing * 0.45);
+          ctx.moveTo(12, -38);
+          ctx.lineTo(18, -26 + legSwing * 0.45);
+          ctx.stroke();
+
+          ctx.fillStyle = '#fde68a';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, -55, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#dc2626';
+          roundRect(-11, -66, 23, 6, 3);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(4, -55, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function renderDrafts() {
+        configLinksList.innerHTML = '';
+        draftLinks.forEach((l, i) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 bg-white rounded-xl px-3 py-1.5 border border-slate-300 text-xs';
+          row.innerHTML = `
+            <span class="truncate font-semibold text-slate-800">🔗 ${escapeHtml(l.title ? `${l.title} (${l.url})` : l.url)}</span>
+            <button type="button" data-del-link="${i}" class="text-red-600 hover:text-red-800 font-bold px-1.5 cursor-pointer">✕</button>
+          `;
+          configLinksList.appendChild(row);
+        });
+
+        configPhotosPreview.innerHTML = '';
+        draftPhotos.forEach((ph, i) => {
+          const card = document.createElement('div');
+          card.className = 'relative rounded-xl overflow-hidden border border-slate-300 bg-white aspect-square';
+          card.innerHTML = `
+            <img src="${ph.dataUrl}" alt="${escapeHtml(ph.name)}" class="w-full h-full object-cover" />
+            <button type="button" data-del-photo="${i}" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center cursor-pointer">✕</button>
+            <div class="absolute bottom-0 inset-x-0 bg-slate-900/75 text-white text-[10px] px-1.5 py-0.5 truncate">${escapeHtml(ph.name)}</div>
+          `;
+          configPhotosPreview.appendChild(card);
+        });
+      }
+
+      function openConfig() {
+        resumeAfterModal = false;
+        if (state.mode === 'playing') {
+          state.mode = 'paused';
+          resumeAfterModal = true;
+          syncOverlays();
+        }
+        inputTopic.value = state.config.topic || '';
+        inputQuizInterval.value = String(state.config.quizInterval);
+        if (inputAnswerSeconds) inputAnswerSeconds.value = String(state.config.answerSeconds || 5);
+        if (inputApiKey) inputApiKey.value = state.config.apiKey || '';
+        inputPhotoCaption.value = state.config.photoCaption || '';
+        inputNotes.value = state.config.notes || '';
+        inputLinkTitle.value = '';
+        inputLinkUrl.value = '';
+        draftLinks = state.config.links.map((x) => ({ ...x }));
+        draftPhotos = state.config.photos.map((x) => ({ ...x }));
+        renderDrafts();
+        configModal.classList.remove('hidden');
+      }
+
+      function closeConfig() {
+        configModal.classList.add('hidden');
+        if (resumeAfterModal && state.mode === 'paused') {
+          state.mode = 'playing';
+          syncOverlays();
+        }
+        resumeAfterModal = false;
+      }
+
+      function openSummaryModal() {
+        resumeAfterModal = false;
+        if (state.mode === 'playing') {
+          state.mode = 'paused';
+          resumeAfterModal = true;
+          syncOverlays();
+        }
+        renderSummary();
+        summaryModal.classList.remove('hidden');
+      }
+
+      function closeSummaryModal() {
+        summaryModal.classList.add('hidden');
+        if (resumeAfterModal && state.mode === 'paused') {
+          state.mode = 'playing';
+          syncOverlays();
+        }
+        resumeAfterModal = false;
+      }
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        drawScene();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const activeTag = document.activeElement && document.activeElement.tagName ? document.activeElement.tagName.toLowerCase() : '';
+        if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') return;
+
+        const modalOpen = !configModal.classList.contains('hidden') || !summaryModal.classList.contains('hidden');
+        if (modalOpen) {
+          if (e.key === 'Escape') {
+            closeConfig();
+            closeSummaryModal();
+          }
+          return;
+        }
+
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) e.preventDefault();
+        const k = e.key.toLowerCase();
+        if (e.key === 'ArrowLeft' || k === 'a') shiftLane(-1);
+        else if (e.key === 'ArrowRight' || k === 'd') shiftLane(1);
+        else if (k === 'c') state.activeQuiz ? setLane(2) : shiftLane(1);
+        else if (k === 'b' && state.activeQuiz) setLane(1);
+        else if (e.key === 'ArrowUp' || k === 'w' || e.key === ' ') {
+          if (state.mode === 'start' || state.mode === 'gameover') startRun();
+          else jumpRunner();
+        } else if (e.key === 'ArrowDown' || k === 's') slideRunner();
+        else if (k === 'p' || e.key === 'Escape') {
+          if (state.mode === 'playing') { state.mode = 'paused'; syncOverlays(); }
+          else if (state.mode === 'paused') { state.mode = 'playing'; syncOverlays(); }
+        } else if (k === 'f' && (state.mode === 'playing' || isFullscreenActive())) {
+          e.preventDefault();
+          toggleFullscreen();
+        }
+      });
+
+      function isFullscreenActive() {
+        return Boolean(document.fullscreenElement || document.webkitFullscreenElement || (canvasShell && canvasShell.classList.contains('is-pseudo-fullscreen')));
+      }
+
+      function updateFullscreenButton() {
+        if (!btnFullscreen || !fullscreenIcon || !fullscreenLabel) return;
+        const dict = getLangDict();
+        const active = isFullscreenActive();
+        fullscreenIcon.textContent = active ? '🗗' : '⛶';
+        fullscreenLabel.textContent = active ? dict.btnExitFullscreen : dict.btnFullscreen;
+      }
+
+      function toggleFullscreen() {
+        const target = canvasShell || canvas;
+        if (!target) return;
+        try {
+          if (isFullscreenActive()) {
+            if (document.fullscreenElement && typeof document.exitFullscreen === 'function') document.exitFullscreen().catch(() => {});
+            else if (document.webkitFullscreenElement && typeof document.webkitExitFullscreen === 'function') document.webkitExitFullscreen();
+            target.classList.remove('is-pseudo-fullscreen');
+          } else {
+            const req = target.requestFullscreen || target.webkitRequestFullscreen;
+            if (typeof req === 'function') {
+              const res = req.call(target);
+              if (res && typeof res.catch === 'function') {
+                res.catch(() => { target.classList.add('is-pseudo-fullscreen'); updateFullscreenButton(); resizeCanvas(); drawScene(); });
+              }
+            } else {
+              target.classList.add('is-pseudo-fullscreen');
+            }
+          }
+        } catch (_) {
+          target.classList.toggle('is-pseudo-fullscreen');
+        }
+        setTimeout(() => { updateFullscreenButton(); resizeCanvas(); drawScene(); }, 80);
+      }
+
+      if (btnFullscreen) btnFullscreen.addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && canvasShell) canvasShell.classList.remove('is-pseudo-fullscreen');
+        updateFullscreenButton(); syncOverlays(); resizeCanvas(); drawScene();
+      });
+      document.addEventListener('webkitfullscreenchange', () => {
+        if (!document.webkitFullscreenElement && canvasShell) canvasShell.classList.remove('is-pseudo-fullscreen');
+        updateFullscreenButton(); syncOverlays(); resizeCanvas(); drawScene();
+      });
+
+      let tStartX = 0, tStartY = 0;
+      canvas.addEventListener('touchstart', (e) => {
+        if (!e.touches || !e.touches.length) return;
+        tStartX = e.touches[0].clientX;
+        tStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - tStartX;
+        const dy = e.changedTouches[0].clientY - tStartY;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) {
+          if (state.mode === 'playing') {
+            const rect = canvas.getBoundingClientRect();
+            const rel = (e.changedTouches[0].clientX - rect.left) / Math.max(1, rect.width);
+            setLane(rel < 0.36 ? 0 : (rel > 0.64 ? 2 : 1));
+          }
+          return;
+        }
+        if (Math.abs(dx) > Math.abs(dy)) shiftLane(dx > 0 ? 1 : -1);
+        else if (dy < 0) jumpRunner();
+        else slideRunner();
+      }, { passive: true });
+
+      canvas.addEventListener('click', (e) => {
+        if (state.mode !== 'playing') return;
+        const rect = canvas.getBoundingClientRect();
+        const rel = (e.clientX - rect.left) / Math.max(1, rect.width);
+        setLane(rel < 0.36 ? 0 : (rel > 0.64 ? 2 : 1));
+      });
+
+      document.getElementById('btnLaneA').addEventListener('click', () => setLane(0));
+      document.getElementById('btnLaneB').addEventListener('click', () => setLane(1));
+      document.getElementById('btnLaneC').addEventListener('click', () => setLane(2));
+      document.getElementById('btnJump').addEventListener('click', jumpRunner);
+      document.getElementById('btnSlide').addEventListener('click', slideRunner);
+
+      document.querySelectorAll('.time-choice-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = Math.max(2, Math.min(30, Number(btn.getAttribute('data-time')) || 5));
+          state.config.answerSeconds = val;
+          if (inputAnswerSeconds) inputAnswerSeconds.value = String(val);
+          updateHUD();
+        });
+      });
+
+      document.getElementById('btnOpenConfig').addEventListener('click', openConfig);
+      document.getElementById('btnOverlayConfig').addEventListener('click', openConfig);
+      document.getElementById('btnEditTopicSide').addEventListener('click', openConfig);
+      document.getElementById('btnPauseToConfig').addEventListener('click', openConfig);
+      document.getElementById('btnGoOpenConfig').addEventListener('click', openConfig);
+      document.getElementById('btnSummaryModalEdit').addEventListener('click', () => { closeSummaryModal(); openConfig(); });
+
+      document.getElementById('btnOpenSummaryModal').addEventListener('click', openSummaryModal);
+      document.getElementById('btnCloseSummaryModal').addEventListener('click', closeSummaryModal);
+      document.getElementById('btnSummaryModalCloseBottom').addEventListener('click', closeSummaryModal);
+
+      function downloadGameFile() {
+        const dict = getLangDict();
+        const cloneDoc = document.documentElement.cloneNode(true);
+        ['#statusToast', '#configModal', '#summaryModal', '#pauseOverlay', '#gameOverOverlay', '#centerQuizOverlay', '#quizOutcomeBanner'].forEach((sel) => {
+          const el = cloneDoc.querySelector(sel);
+          if (el) el.classList.add('hidden');
+        });
+        const startOv = cloneDoc.querySelector('#startOverlay');
+        if (startOv) startOv.classList.remove('hidden');
+
+        const htmlContent = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        try {
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'runner-quiz.html';
+          link.rel = 'noopener';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        } catch (_) {}
+
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast(dict.toastDownloaded, 'border-l-blue-600');
+      }
+
+      document.getElementById('btnDownloadApp').addEventListener('click', downloadGameFile);
+      document.getElementById('btnStartRun').addEventListener('click', startRun);
+      document.getElementById('btnPlayAgain').addEventListener('click', startRun);
+      document.getElementById('btnRestartFromPause').addEventListener('click', startRun);
+
+      document.getElementById('btnResumeRun').addEventListener('click', () => {
+        if (state.mode === 'paused') { state.mode = 'playing'; syncOverlays(); }
+      });
+
+      document.getElementById('btnTogglePause').addEventListener('click', () => {
+        if (state.mode === 'playing') { state.mode = 'paused'; syncOverlays(); }
+        else if (state.mode === 'paused') { state.mode = 'playing'; syncOverlays(); }
+      });
+
+      document.getElementById('btnToggleSound').addEventListener('click', () => {
+        const dict = getLangDict();
+        sound.enabled = !sound.enabled;
+        document.getElementById('soundIcon').textContent = sound.enabled ? '🔊' : '🔇';
+        showToast(sound.enabled ? dict.toastSoundOn : dict.toastSoundOff);
+      });
+
+      const languageSelect = document.getElementById('languageSelect');
+      if (languageSelect) {
+        languageSelect.addEventListener('change', async (e) => {
+          const prevDict = getLangDict();
+          const wasDefaultTopic = (state.config.topic || '').trim() === prevDict.defaultTopic;
+          state.lang = e.target.value || 'it';
+          const dict = getLangDict();
+          if (wasDefaultTopic) state.config.topic = dict.defaultTopic;
+          applyLanguageUI();
+          const topic = (state.config.topic || '').trim();
+          showToast(topic ? `${dict.generatingMsg} "${topic}"...` : dict.generatingNoTopicMsg, 'border-l-blue-600');
+          state.pack = await factualEngine.buildPackWithGeminiIfNoTopic({ ...state.config, lang: state.lang });
+          updateHUD(); renderSummary(); syncCenterQuizHud();
+          showToast(`${dict.readyMsg} "${state.pack.topic}".`, 'border-l-emerald-600');
+        });
+      }
+
+      document.getElementById('btnCloseToast').addEventListener('click', hideToast);
+      document.getElementById('btnCloseConfig').addEventListener('click', closeConfig);
+      document.getElementById('btnCancelConfig').addEventListener('click', closeConfig);
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => { inputTopic.value = btn.getAttribute('data-preset') || ''; });
+      });
+
+      document.getElementById('btnAddLink').addEventListener('click', () => {
+        const dict = getLangDict();
+        const url = inputLinkUrl.value.trim();
+        const title = inputLinkTitle.value.trim();
+        if (!url) { showToast(dict.toastMissingUrl, 'border-l-red-600'); return; }
+        draftLinks.push({ title, url });
+        inputLinkTitle.value = '';
+        inputLinkUrl.value = '';
+        renderDrafts();
+      });
+
+      configLinksList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-del-link]');
+        if (!btn) return;
+        draftLinks.splice(Number(btn.getAttribute('data-del-link')), 1);
+        renderDrafts();
+      });
+
+      configPhotosPreview.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-del-photo]');
+        if (!btn) return;
+        draftPhotos.splice(Number(btn.getAttribute('data-del-photo')), 1);
+        renderDrafts();
+      });
+
+      inputPhotos.addEventListener('change', async (e) => {
+        const dict = getLangDict();
+        const files = Array.from(e.target.files || []);
+        for (const f of files) {
+          if (!f.type.startsWith('image/')) continue;
+          try {
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = () => reject(new Error('File read error'));
+              reader.readAsDataURL(f);
+            });
+            draftPhotos.push({ name: f.name, dataUrl });
+          } catch (_) {
+            showToast(dict.toastPhotoError(f.name), 'border-l-red-600');
+          }
+        }
+        e.target.value = '';
+        renderDrafts();
+      });
+
+      configForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const t = inputTopic.value.trim();
+        const dict = getLangDict();
+        const keyVal = inputApiKey ? inputApiKey.value.trim() : '';
+
+        state.config = {
+          topic: t,
+          quizInterval: Math.max(1, Math.min(15, Number(inputQuizInterval.value) || 4)),
+          answerSeconds: Math.max(2, Math.min(30, Number(inputAnswerSeconds ? inputAnswerSeconds.value : 5) || 5)),
+          apiKey: keyVal,
+          links: draftLinks.map((x) => ({ ...x })),
+          photos: draftPhotos.map((x) => ({ ...x })),
+          photoCaption: inputPhotoCaption.value.trim(),
+          notes: inputNotes.value.trim()
+        };
+        factualEngine.apiKey = keyVal;
+
+        resumeAfterModal = false;
+        configModal.classList.add('hidden');
+        showToast(t ? `${dict.generatingMsg} "${t}"...` : dict.generatingNoTopicMsg, 'border-l-blue-600');
+
+        state.pack = await factualEngine.buildPackWithGeminiIfNoTopic({ ...state.config, lang: state.lang });
+        resetRun();
+        state.mode = 'start';
+        syncOverlays();
+        showToast(`${dict.readyMsg} "${state.pack.topic}".`, 'border-l-emerald-600');
+      });
+
+      let prevTime = 0;
+      function loop(now) {
+        if (!prevTime) prevTime = now;
+        const dt = Math.min(0.05, (now - prevTime) / 1000);
+        prevTime = now;
+        updateSimulation(dt);
+        drawScene();
+        requestAnimationFrame(loop);
+      }
+
+      function init() {
+        state.pack = factualEngine.buildPack(state.config);
+        resetRun();
+        applyLanguageUI();
+        resizeCanvas();
+        drawScene();
+        syncOverlays();
+        requestAnimationFrame(loop);
+      }
+
+      if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', init);
+      else init();
+
+      window.addEventListener('load', () => { resizeCanvas(); drawScene(); });
+    })();
+  </script>
+</body>
+</html>
